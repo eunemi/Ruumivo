@@ -1,0 +1,89 @@
+# Ruumivo — Development Roadmap
+
+Development follows an **incremental, feature-by-feature** strategy. Each phase builds on the previous phase and must pass its testing checkpoint before moving forward.
+
+## MVP Priorities
+1. Secure user accounts and private room photo handling.
+2. Reliable AI room redesigns supporting both Indian and international styles.
+3. Real furniture discovery with variant customization and live room budget tracking.
+4. Responsive, accessible web experience (desktop + mobile web) before mobile app or AR work begins.
+
+---
+
+## Phase 0: Engineering Foundation *(Current)*
+- **Goal:** Establish project rules, product spec, architecture, design system, and roadmap before writing code.
+- **Dependencies:** None.
+- **Deliverables:** `AGENTS.md`, `README.md`, `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/DESIGN_SYSTEM.md`.
+- **Testing / Exit Checkpoint:**
+  - All documentation files are consistent with one another.
+  - Unresolved architectural decisions are explicitly documented for review.
+  - Zero application code or unapproved dependencies added.
+
+## Phase 1: Web Scaffold, Design System & Authentication
+- **Goal:** Initialize the Next.js web app, design tokens, and Supabase Auth.
+- **Dependencies:** Phase 0 + resolution of repo layout and hosting/dev-environment decisions.
+- **Deliverables:**
+  - Next.js (App Router, strict TypeScript), Tailwind CSS, `shadcn/ui` setup.
+  - Design tokens and base typography from `docs/DESIGN_SYSTEM.md`.
+  - `.env.example` with placeholder keys; Supabase Auth (sign up, sign in, sign out, protected routes); `profiles` table with RLS.
+- **Testing Checkpoint:**
+  - `tsc --noEmit` and ESLint pass with zero errors.
+  - Auth flow verified (unauthenticated redirect, sign in, sign out, RLS blocks cross-user profile access).
+
+## Phase 2: Projects & Secure Room Photo Pipeline
+- **Goal:** Enable users to create room projects and securely upload room photos.
+- **Dependencies:** Phase 1 (Auth + `profiles`).
+- **Deliverables:**
+  - `projects` and `room_photos` tables with RLS.
+  - Private Supabase Storage bucket + short-TTL signed URL serving.
+  - Upload validation (MIME type, size) and EXIF metadata stripping.
+  - Responsive Project Dashboard and Room Detail views.
+- **Testing Checkpoint:**
+  - Unit tests for file validation and EXIF stripping.
+  - Integration check confirming uploaded photos are private (unauthenticated URL access fails) and RLS prevents cross-user access.
+
+## Phase 3: FastAPI Backend & AI Room Redesign Engine
+- **Goal:** Build the Python AI service and interactive room redesign studio.
+- **Dependencies:** Phase 2 (room photos) + resolution of AI provider, background queue, and job-status decisions.
+- **Deliverables:**
+  - FastAPI service with Supabase JWT verification and Pydantic schemas.
+  - Async `redesign_jobs` / `redesigns` pipeline and background worker.
+  - Theme selector (Indian & international styles) and accessible before/after comparison slider.
+- **Testing Checkpoint:**
+  - FastAPI pytest suite (JWT auth rejection/acceptance, job creation, error handling).
+  - End-to-end verification of queued -> processing -> completed redesign flow.
+
+## Phase 4: Inspiration Gallery & Furniture Discovery
+- **Goal:** Connect redesigns to curated inspiration and real, customizable furniture.
+- **Dependencies:** Phase 3 (redesigns) + resolution of furniture catalog source and matching strategy.
+- **Deliverables:**
+  - Curated Inspiration Gallery with Indian/international style and room-type filters + save/bookmark.
+  - `products` and `product_variants` schema + initial catalog ingestion.
+  - Furniture matching for redesigns, variant customization UI (finish/color/size), and outbound merchant links.
+- **Testing Checkpoint:**
+  - Filter, bookmark, and variant-selection UI tests.
+  - API/matching tests verifying valid product links and variant pricing.
+
+## Phase 5: Budget Management & Project Boards
+- **Goal:** Provide live room budget tracking and cost-aware item swapping.
+- **Dependencies:** Phase 4 (products & variants).
+- **Deliverables:**
+  - `board_items` schema and project target-budget tracking.
+  - Interactive Room Board with itemized cost breakdown, remaining budget bar, and budget-friendly swap suggestions.
+- **Testing Checkpoint:**
+  - Unit tests for budget calculation edge cases (currency/totals, variant price changes, over-budget states).
+  - Responsive layout check on mobile and desktop viewports.
+
+## Phase 6: Hardening, Accessibility & Web MVP Launch Prep
+- **Goal:** Production readiness for the web platform.
+- **Dependencies:** Phases 1–5.
+- **Deliverables:**
+  - WCAG 2.1 AA accessibility audit (keyboard navigation, screen reader labels, contrast).
+  - Security audit (RLS policies, storage permissions, rate limiting on AI endpoints).
+  - Performance optimization and production deployment.
+- **Testing Checkpoint:**
+  - Full typecheck, lint, unit/integration suite, and E2E smoke tests passing.
+
+## Future Phases (Post-Web MVP)
+- **Phase 7: Mobile App (React Native + Expo):** Shared Supabase/FastAPI backend with mobile-native room capture.
+- **Phase 8: AR Visualization:** Real-scale 3D furniture placement in live camera view.
