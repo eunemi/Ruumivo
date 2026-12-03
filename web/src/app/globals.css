@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+/*
+ * Ruumivo Global Design Tokens
+ * Light-first warm editorial palette aligned with brand & WCAG 2.1 AA contrast.
+ * Note: Raw palette muted (#74766F) achieves 4.26:1 on #F8F6F0 and 3.81:1 on #EFE9DF,
+ * so --muted-foreground uses #5D5F59 (5.99:1 on #F8F6F0, 5.36:1 on #EFE9DF) for
+ * readable small text, while --border-strong (#858279) satisfies >= 3:1 UI contrast.
+ */
+:root {
+  /* Core brand palette */
+  --palette-bg: #f8f6f0;
+  --palette-bg-secondary: #efe9df;
+  --palette-ink: #222521;
+  --palette-primary: #465442;
+  --palette-accent: #c58b70;
+  --palette-muted: #74766f;
+  --palette-surface: #ffffff;
+  --palette-border: #ddd8ce;
+
+  /* Semantic surface & text tokens */
+  --background: var(--palette-bg);
+  --background-secondary: var(--palette-bg-secondary);
+  --surface: var(--palette-surface);
+  --surface-elevated: #ffffff;
+  --foreground: var(--palette-ink);
+  --muted: #e6e0d5;
+  --muted-foreground: #5d5f59;
+
+  /* Brand & interactive tokens */
+  --primary: var(--palette-primary);
+  --primary-hover: #3a4637;
+  --primary-active: #2e382b;
+  --primary-foreground: #ffffff;
+
+  --secondary: var(--palette-bg-secondary);
+  --secondary-hover: #e5ddd0;
+  --secondary-active: #dad0c0;
+  --secondary-foreground: var(--palette-ink);
+
+  --accent: var(--palette-accent);
+  --accent-hover: #b87c60;
+  --accent-foreground: var(--palette-ink);
+
+  /* Borders & focus */
+  --border: var(--palette-border);
+  --border-strong: #858279;
+  --ring: var(--palette-primary);
+
+  /* Semantic status tokens (all >= 4.5:1 text contrast) */
+  --success: #2f5238;
+  --success-surface: #ebf2ec;
+  --success-foreground: #2f5238;
+  --success-border: #b8cebc;
+
+  --warning: #7a4e12;
+  --warning-surface: #faf0df;
+  --warning-foreground: #7a4e12;
+  --warning-border: #e2c89c;
+
+  --error: #8e2f23;
+  --error-surface: #fcece9;
+  --error-foreground: #8e2f23;
+  --error-border: #e5b4ac;
+
+  /* Layout & elevation tokens */
+  --container-max: 80rem; /* 1280px */
+  --container-narrow: 60rem; /* 960px */
+  --container-wide: 90rem; /* 1440px */
+  --shadow-subtle: 0 1px 2px 0 rgb(34 37 33 / 0.04), 0 4px 12px -2px rgb(34 37 33 / 0.04);
+  --shadow-elevated: 0 4px 16px -2px rgb(34 37 33 / 0.07), 0 12px 28px -6px rgb(34 37 33 / 0.06);
+}
+
+@theme inline {
+  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-background: var(--background);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-active: var(--secondary-active);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-palette-muted: var(--palette-muted);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-border: var(--success-border);
+
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-border: var(--warning-border);
+
+  --color-error: var(--error);
+  --color-error-surface: var(--error-surface);
+  --color-error-foreground: var(--error-foreground);
+  --color-error-border: var(--error-border);
+
+  --shadow-subtle: var(--shadow-subtle);
+  --shadow-elevated: var(--shadow-elevated);
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Responsive Typography Scale */
+@layer components {
+  .type-display {
+    font-family: var(--font-serif);
+    font-size: clamp(2.5rem, 4vw + 1rem, 4rem);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    font-weight: 500;
+  }
+
+  .type-h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 2.5vw + 1rem, 3rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    font-weight: 500;
+  }
+
+  .type-h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.625rem, 1.5vw + 1rem, 2.25rem);
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    font-weight: 500;
+  }
+
+  .type-h3 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.375rem, 0.8vw + 1rem, 1.75rem);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    font-weight: 500;
+  }
+
+  .type-h4 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.1875rem, 0.4vw + 1rem, 1.375rem);
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+    font-weight: 600;
+  }
+
+  .type-body-lg {
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    line-height: 1.65;
+    letter-spacing: 0;
+    font-weight: 400;
+  }
+
+  .type-body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    letter-spacing: 0;
+    font-weight: 400;
+  }
+
+  .type-body-sm {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    letter-spacing: 0.005em;
+    font-weight: 400;
+  }
+
+  .type-label {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .type-caption {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    letter-spacing: 0.01em;
+    font-weight: 400;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
