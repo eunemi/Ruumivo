@@ -1,8 +1,14 @@
 export { Badge, type BadgeProps, type BadgeVariant } from "./badge";
 export {
+  BeforeAfterSlider,
+  type BeforeAfterSliderProps,
+} from "./before-after-slider";
+export {
   Button,
+  buttonVariants,
   type ButtonProps,
   type ButtonSize,
+  type ButtonStyleOptions,
   type ButtonVariant,
 } from "./button";
 export {
