@@ -4,6 +4,13 @@ import { cn } from "@/lib/cn";
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
+export interface ButtonStyleOptions {
+  readonly variant?: ButtonVariant;
+  readonly size?: ButtonSize;
+  readonly fullWidth?: boolean;
+  readonly className?: string;
+}
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly variant?: ButtonVariant;
   readonly size?: ButtonSize;
@@ -28,6 +35,26 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 };
 
 /**
+ * Generates shared class names for button and link-styled CTAs.
+ */
+export function buttonVariants({
+  variant = "primary",
+  size = "md",
+  fullWidth = false,
+  className,
+}: ButtonStyleOptions = {}): string {
+  return cn(
+    "inline-flex items-center justify-center gap-2 font-sans font-medium tracking-[0.01em] transition-colors duration-150",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
+    VARIANT_CLASSES[variant],
+    SIZE_CLASSES[size],
+    fullWidth && "w-full",
+    className,
+  );
+}
+
+/**
  * Foundational interactive button supporting semantic variants, sizes, and accessible states.
  */
 export function Button({
@@ -42,15 +69,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 font-sans font-medium tracking-[0.01em] transition-colors duration-150",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        "active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
-        VARIANT_CLASSES[variant],
-        SIZE_CLASSES[size],
-        fullWidth && "w-full",
-        className,
-      )}
+      className={buttonVariants({ variant, size, fullWidth, className })}
       {...props}
     >
       {children}
