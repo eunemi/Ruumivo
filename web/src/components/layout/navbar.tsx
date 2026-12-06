@@ -15,9 +15,9 @@ export interface NavItem {
 const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Home", href: "#home", status: "ready" },
   { label: "Explore Styles", href: "#explore-styles", status: "ready" },
-  { label: "How It Works", status: "pending" },
+  { label: "How It Works", href: "#how-it-works", status: "ready" },
   { label: "Furniture", status: "pending" },
-  { label: "Inspiration", status: "pending" },
+  { label: "Inspiration", href: "#transformations", status: "ready" },
 ];
 
 /**
