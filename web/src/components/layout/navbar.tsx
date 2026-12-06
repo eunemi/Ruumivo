@@ -16,7 +16,7 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Home", href: "#home", status: "ready" },
   { label: "Explore Styles", href: "#explore-styles", status: "ready" },
   { label: "How It Works", href: "#how-it-works", status: "ready" },
-  { label: "Furniture", status: "pending" },
+  { label: "Furniture", href: "#furniture", status: "ready" },
   { label: "Inspiration", href: "#transformations", status: "ready" },
 ];
 
