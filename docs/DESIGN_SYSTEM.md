@@ -4,31 +4,30 @@
 - **Warm Premium Interior Design Aesthetic:** Ruumivo should feel like a contemporary architectural studio paired with a curated furniture showroom—warm, tactile, calm, and editorial.
 - **Image-First Philosophy:** User room photos, AI redesigns, and furniture photography are the focal points. Generous whitespace and restrained UI chrome ensure imagery breathes without visual clutter.
 
-## 2. Proposed Color Palette (Semantic Tokens)
-Designed for warm elegance and WCAG 2.1 AA contrast compliance, with light mode as the primary experience and optional dark mode via CSS variables.
+## 2. Color Palette (Implemented Semantic Tokens)
+Designed for warm editorial elegance and WCAG 2.1/2.2 AA contrast compliance in `web/src/app/globals.css`, with light mode as the primary experience.
 
-### Light Mode (Primary)
-- **Canvas Background (`--background`):** Warm Alabaster `#FAF8F5`
-- **Card / Elevated Surface (`--card`):** Soft White `#FFFFFF`
-- **Muted Surface (`--muted`):** Warm Stone `#F1EDE6`
-- **Primary Text (`--foreground`):** Deep Charcoal `#1C1B19`
-- **Secondary Text (`--muted-foreground`):** Warm Slate `#66615B`
-- **Primary CTA (`--primary`):** Architectural Espresso `#2A2622`
-- **Brand Accent (`--accent-terracotta`):** Clay Terracotta `#C26D4E` (used sparingly for active highlights, tags, and key accents)
-- **Success / Under-Budget (`--accent-sage`):** Muted Sage `#6E7F6B`
-- **Borders (`--border`):** Hairline Sand `#E4DFD7`
-- **Destructive / Over-Budget (`--destructive`):** Muted Brick `#B84A39`
+### Light Mode (Primary — Active)
+- **Canvas Background (`--background`):** Warm Ivory `#F8F6F0`
+- **Secondary Background (`--secondary`):** Soft Beige `#EFE9DF`
+- **Card / Elevated Surface (`--surface`):** Soft White `#FFFFFF`
+- **Primary Text (`--foreground`):** Deep Charcoal `#222521` (`14.35:1` on `#F8F6F0`)
+- **Accessible Secondary Text (`--muted-foreground`):** `#5D5F59` (`5.99:1` on `#F8F6F0`, `5.36:1` on `#EFE9DF`; raw brand muted `#74766F` is preserved in `--palette-muted`)
+- **Primary CTA & Focus Ring (`--primary` / `--ring`):** Deep Olive `#465442` (`8.05:1` with `#FFFFFF`)
+- **Secondary Accent (`--accent`):** Muted Terracotta `#C58B70` (paired with `#222521` `--accent-foreground`, `5.39:1`)
+- **Success (`--success` / `--success-surface`):** `#2F5238` on `#EBF2EC` (`7.73:1`)
+- **Warning (`--warning` / `--warning-surface`):** `#7A4E12` on `#FAF0DF` (`6.35:1`)
+- **Error (`--error` / `--error-surface`):** `#8E2F23` on `#FCECE9` (`7.10:1`)
+- **Hairline Borders (`--border`):** `#DDD8CE`
+- **Interactive Control Borders (`--border-strong`):** `#858279` (`>= 3:1` UI contrast across surfaces)
 
-### Dark Mode (Secondary)
-- **Canvas Background:** Deep Warm Obsidian `#141311`
-- **Card Surface:** `#1E1C19`
-- **Primary Text:** `#F5F2EC`
-- **Borders:** `#2E2B26`
+### Dark Mode (Deferred)
+Dark mode tokens will be calibrated against the `#465442` / `#C58B70` palette once dark mode support is prioritized.
 
 ## 3. Typography Direction
-- **Display / Editorial Headings:** Refined serif (e.g., *Instrument Serif* or *Fraunces*) for hero titles, style names, and editorial moments.
-- **UI & Body:** Clean humanist sans-serif (e.g., *Plus Jakarta Sans* or *Inter*) for navigation, forms, labels, and product specs.
-- **Tabular Numerals:** Enforce `tabular-nums` on all prices, budget totals, and furniture dimensions so financial columns align cleanly.
+- **Display & Editorial Headings (`--font-serif`):** *Playfair Display* (via `next/font/google`, fallback `Georgia, "Times New Roman", serif`).
+- **UI & Body (`--font-sans`):** *Manrope* (via `next/font/google`, fallback system sans-serif stack).
+- **Tabular Numerals:** Enforce `tabular-nums` on all prices (`Intl.NumberFormat("en-IN", { currency: "INR" })`), step numbers, budget totals, and furniture dimensions.
 
 ## 4. Spacing & Layout Principles
 - **Spacing Scale:** Consistent 4px/8px Tailwind scale (`4, 8, 12, 16, 24, 32, 48, 64`).
