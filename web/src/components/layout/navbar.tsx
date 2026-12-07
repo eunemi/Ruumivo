@@ -8,6 +8,7 @@ import {
   DESIGN_MY_ROOM_CTA,
   LOGIN_ACTION,
   PRIMARY_NAV_ITEMS,
+  type NavigationItem,
 } from "@/config/navigation";
 import { cn } from "@/lib/cn";
 
@@ -37,6 +38,50 @@ export function Navbar() {
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
+  const renderNavItem = (item: NavigationItem, variant: "desktop" | "mobile") => {
+    const isDesktop = variant === "desktop";
+
+    if (item.href && item.status === "ready") {
+      return (
+        <a
+          key={item.label}
+          href={item.href}
+          onClick={isDesktop ? undefined : closeMobileMenu}
+          className={cn(
+            "font-sans font-medium text-foreground transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring",
+            isDesktop
+              ? "whitespace-nowrap rounded-md px-1.5 py-1 text-sm hover:text-primary focus-visible:outline-offset-4"
+              : "rounded-lg px-3 py-2.5 text-base hover:bg-secondary focus-visible:outline-offset-2",
+          )}
+        >
+          {item.label}
+        </a>
+      );
+    }
+
+    return (
+      <button
+        key={item.label}
+        type="button"
+        aria-disabled="true"
+        data-nav-status="pending"
+        onClick={isDesktop ? undefined : closeMobileMenu}
+        title={item.title ?? "Coming soon"}
+        className={cn(
+          "cursor-default font-sans font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+          isDesktop
+            ? "whitespace-nowrap rounded-md px-1.5 py-1 text-sm focus-visible:outline-offset-4"
+            : "flex items-center justify-between rounded-lg px-3 py-2.5 text-left text-base hover:bg-secondary focus-visible:outline-offset-2",
+        )}
+      >
+        <span>{item.label}</span>
+        {isDesktop ? null : (
+          <span className="type-caption text-muted-foreground">Soon</span>
+        )}
+      </button>
+    );
+  };
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background text-foreground">
       <Container>
@@ -53,34 +98,7 @@ export function Navbar() {
             aria-label="Primary navigation"
             className="hidden lg:flex lg:items-center lg:gap-6 xl:gap-8"
           >
-            {PRIMARY_NAV_ITEMS.map((item) =>
-              item.href && item.status === "ready" ? (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  className={cn(
-                    "whitespace-nowrap rounded-md px-1.5 py-1 font-sans text-sm font-medium text-foreground transition-colors duration-150",
-                    "hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-                  )}
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <button
-                  key={item.label}
-                  type="button"
-                  aria-disabled="true"
-                  data-nav-status="pending"
-                  title={item.title ?? "Coming soon"}
-                  className={cn(
-                    "cursor-default whitespace-nowrap rounded-md px-1.5 py-1 font-sans text-sm font-medium text-muted-foreground transition-colors duration-150",
-                    "hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ),
-            )}
+            {PRIMARY_NAV_ITEMS.map((item) => renderNavItem(item, "desktop"))}
           </nav>
 
           <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-3">
@@ -163,33 +181,7 @@ export function Navbar() {
               aria-label="Mobile navigation"
               className="flex flex-col gap-1"
             >
-              {PRIMARY_NAV_ITEMS.map((item) =>
-                item.href && item.status === "ready" ? (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    onClick={closeMobileMenu}
-                    className="rounded-lg px-3 py-2.5 font-sans text-base font-medium text-foreground transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    {item.label}
-                  </a>
-                ) : (
-                  <button
-                    key={item.label}
-                    type="button"
-                    aria-disabled="true"
-                    data-nav-status="pending"
-                    onClick={closeMobileMenu}
-                    title={item.title ?? "Coming soon"}
-                    className="flex items-center justify-between rounded-lg px-3 py-2.5 text-left font-sans text-base font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    <span>{item.label}</span>
-                    <span className="type-caption text-muted-foreground">
-                      Soon
-                    </span>
-                  </button>
-                ),
-              )}
+              {PRIMARY_NAV_ITEMS.map((item) => renderNavItem(item, "mobile"))}
             </nav>
 
             <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-4 sm:flex-row">
