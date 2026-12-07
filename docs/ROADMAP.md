@@ -10,25 +10,23 @@ Development follows an **incremental, feature-by-feature** strategy. Each phase 
 
 ---
 
-## Phase 0: Engineering Foundation *(Current)*
+## Phase 0: Engineering Foundation *(Completed)*
 - **Goal:** Establish project rules, product spec, architecture, design system, and roadmap before writing code.
 - **Dependencies:** None.
 - **Deliverables:** `AGENTS.md`, `README.md`, `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/DESIGN_SYSTEM.md`.
 - **Testing / Exit Checkpoint:**
   - All documentation files are consistent with one another.
   - Unresolved architectural decisions are explicitly documented for review.
-  - Zero application code or unapproved dependencies added.
 
-## Phase 1: Web Scaffold, Design System & Authentication
+## Phase 1: Web Scaffold, Design System & Authentication *(In Progress — Landing Shell, UI & Supabase Client Foundation Built; Auth & Schema Pending)*
 - **Goal:** Initialize the Next.js web app, design tokens, and Supabase Auth.
 - **Dependencies:** Phase 0 + resolution of repo layout and hosting/dev-environment decisions.
 - **Deliverables:**
-  - Next.js (App Router, strict TypeScript), Tailwind CSS, `shadcn/ui` setup.
-  - Design tokens and base typography from `docs/DESIGN_SYSTEM.md`.
-  - `.env.example` with placeholder keys; Supabase Auth (sign up, sign in, sign out, protected routes); `profiles` table with RLS.
+  - **Completed:** Next.js (App Router, strict TypeScript), Tailwind CSS v4, ESLint setup in `web/`; design tokens and *Playfair Display* / *Manrope* typography from `docs/DESIGN_SYSTEM.md`; reusable UI primitives (`Button`, `Container`, `Section`, `SectionHeading`, `Card`, `Badge`, `Input`, `BeforeAfterSlider`, `RuumivoWordmark`); the 9-section static landing page (`Navbar` through `Footer`); and the Supabase client foundation (`@supabase/supabase-js`, `@supabase/ssr`, `web/.env.example`, `web/src/types/database.ts`, and `web/src/lib/supabase/{env,client,server}.ts`).
+  - **Remaining (Pending):** Live Supabase project connection (`.env.local` credentials), session-refresh middleware, Supabase Auth flows (sign up, sign in, sign out, protected routes), database tables (`profiles`, `projects`, etc.) with RLS, storage buckets, `shadcn/ui` adoption if needed, and interactive application pages (`/studio`, `/login`, `/styles/*`, `/furniture/*`, legal/company pages).
 - **Testing Checkpoint:**
-  - `tsc --noEmit` and ESLint pass with zero errors.
-  - Auth flow verified (unauthenticated redirect, sign in, sign out, RLS blocks cross-user profile access).
+  - `tsc --noEmit`, ESLint, and `next build` pass with zero errors (verified for landing page and Supabase client foundation without live `.env.local` credentials).
+  - Live Supabase connectivity and Auth flow verification (unauthenticated redirect, sign in, sign out, RLS cross-user protection) remain pending Supabase project credentials and Auth implementation.
 
 ## Phase 2: Projects & Secure Room Photo Pipeline
 - **Goal:** Enable users to create room projects and securely upload room photos.
