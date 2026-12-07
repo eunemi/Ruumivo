@@ -5,6 +5,7 @@ import {
   Container,
   Section,
 } from "@/components/ui";
+import { DESIGN_MY_ROOM_CTA } from "@/config/navigation";
 
 /**
  * Ruumivo landing page hero section with editorial copy and interactive before/after preview.
@@ -44,10 +45,11 @@ export function HeroSection() {
                   variant="primary"
                   size="lg"
                   aria-disabled="true"
-                  data-cta-status="pending"
-                  title="Room design studio coming in a later phase"
+                  data-cta-status={DESIGN_MY_ROOM_CTA.status}
+                  data-planned-route={DESIGN_MY_ROOM_CTA.plannedRoute}
+                  title={DESIGN_MY_ROOM_CTA.title}
                 >
-                  Design My Room
+                  {DESIGN_MY_ROOM_CTA.label}
                 </Button>
                 <a
                   href="#explore-styles"
