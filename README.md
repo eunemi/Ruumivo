@@ -3,7 +3,24 @@
 **Ruumivo** is an AI-powered interior design and furniture shopping platform. Users will be able to upload photos of their rooms, generate AI-powered redesign concepts across Indian and international interior styles, discover and customize real shoppable furniture, and manage their room budget—with mobile and AR visualization planned for future phases.
 
 ## Current Project Status
-> **Engineering Foundation Phase (Phase 0):** This repository currently contains project documentation and baseline configuration only. No application code, frameworks, or runtime packages have been initialized or installed yet.
+> **Phase 1 In Progress (Frontend Design System, Static Landing Page & Supabase Client Foundation):** The Next.js App Router frontend in `web/` is initialized with Ruumivo's global design tokens, the 9-section landing page, and the Supabase SSR/browser client foundation (`@supabase/supabase-js`, `@supabase/ssr`, `web/.env.example`, `web/src/types/database.ts`, and `web/src/lib/supabase/`). Live Supabase project connection, authentication flows, database tables/RLS, storage buckets, FastAPI AI services, live furniture catalog APIs, and secondary application routes are **not implemented yet**.
+
+### Implemented Landing Page Structure (`web/src/app/page.tsx`)
+1. `Navbar` (`web/src/components/layout/navbar.tsx`) — sticky header, section anchor links (`#home`, `#explore-styles`, `#how-it-works`, `#furniture`, `#transformations`), accessible mobile drawer (`Escape` + selection close), and pending `Log In` / `Design My Room` actions.
+2. `HeroSection` (`#home`) — 45/55 editorial intro with interactive `BeforeAfterSlider` (pointer, touch, and `role="slider"` keyboard support).
+3. `InteriorStylesSection` (`#explore-styles`) — 6 curated Indian and international `StyleCard` previews with `"Explore All Styles"` pending CTA.
+4. `HowItWorksSection` (`#how-it-works`) — 3 illustrative non-interactive workflow previews (`RoomUploadPreview`, `StyleSelectionPreview`, `RoomTransformationPreview`) and `"Start Designing"` pending CTA.
+5. `TransformationGallerySection` (`#transformations`) — 4 geometry-matched conceptual room pairs with client-side category filtering (`TransformationFilters`) and independent `BeforeAfterSlider` cards.
+6. `ShopYourDesignSection` (`#furniture`) — interactive room scene with 3 percentage-positioned `FurnitureHotspot` popovers, highlighted `FurnitureProductCard` items, temporary client-only wishlist preview toggle, and dynamic INR `Featured Products Estimate` (`₹45,797`).
+7. `PersonalizedFeaturesSection` (`#features`) — 4 planned capability `FeatureCard` blocks.
+8. `FinalCTASection` (`#start-designing`) — split deep-olive editorial CTA and sunlit interior visual.
+9. `Footer` (`web/src/components/layout/footer.tsx`) — brand summary, active Explore section anchors, and clearly labeled pending Company, Legal, and Social items.
+
+### Pending Routes, Temporary Content & Launch Requirements
+- **Pending routes:** `/studio` (`Design My Room` / `Start Designing`), `/login` (`Log In`), `/styles/*`, `/transformations/*`, `/furniture/*`, `/about`, `/contact`, `/faq`, `/privacy`, `/terms`.
+- **Illustrative & temporary elements:** Product items, INR prices (`₹32,999`, `₹8,499`, `₹4,299`), and `RuumivoWordmark` are temporary demonstration assets; no verified retail inventory, user accounts, or legal policies exist yet.
+- **Image assets:** Local `4:3` and `1:1` JPEGs under `web/public/images/` were generated via the project's image-generation workflow and served via Next.js `<Image>` optimization (awaiting final Google Stitch / brand photography and approved logo/favicon assets).
+- **Production launch requirements:** Approved domain (`metadataBase`, canonical URLs, `sitemap.xml`, `robots.txt`, `ALLOW_INDEXING=true`), approved favicon/logo asset, Supabase Auth + RLS, FastAPI AI pipeline, and legal pages.
 
 ## Planned Core Capabilities (Web MVP)
 - **Private Room Photo Pipeline:** Secure room photo uploads with validation, EXIF metadata stripping, private storage, and short-lived signed URLs.
@@ -23,21 +40,31 @@
 - **Future Mobile & AR:** React Native + Expo (deferred until after Web MVP)
 
 ## Development Roadmap Overview
-- **Phase 0 (Current):** Engineering foundation, product spec, architecture, design system, and roadmap
-- **Phases 1–6 (Web MVP):** Web scaffold & auth → Private room photo pipeline → FastAPI & AI redesign engine → Inspiration gallery & furniture discovery → Room budget boards → Hardening & launch prep
+- **Phase 0 (Completed):** Engineering foundation, product spec, architecture, design system, and roadmap
+- **Phases 1–6 (Web MVP — Phase 1 In Progress):** Web scaffold, landing page & Supabase client foundation → Auth & RLS → Private room photo pipeline → FastAPI & AI redesign engine → Inspiration gallery & furniture discovery → Room budget boards → Hardening & launch prep
 - **Future Phases:** Mobile app (React Native + Expo) and AR furniture visualization
 
 ## Repository Structure
 ```text
 .
-├── .gitignore              # Baseline environment & OS file ignores
+├── .gitignore              # Environment, Node.js, Next.js, and OS ignores
 ├── AGENTS.md               # Engineering standards, security rules, and AI-agent workflow
-├── README.md               # Project overview and navigation
-└── docs/
-    ├── PRODUCT_SPEC.md     # Product vision, user journey, theme system, and MVP scope
-    ├── ARCHITECTURE.md     # Proposed architecture, AI pipeline, privacy, and open decisions
-    ├── ROADMAP.md          # Sequential phases, dependencies, and testing checkpoints
-    └── DESIGN_SYSTEM.md    # Visual identity, palette, typography, and WCAG 2.1 AA rules
+├── README.md               # Project overview, landing status, and setup
+├── docs/
+│   ├── PRODUCT_SPEC.md     # Product vision, user journey, theme system, and MVP scope
+│   ├── ARCHITECTURE.md     # Proposed architecture, AI pipeline, privacy, and open decisions
+│   ├── ROADMAP.md          # Sequential phases, dependencies, and testing checkpoints
+│   └── DESIGN_SYSTEM.md    # Visual identity, palette, typography, and WCAG 2.2 AA rules
+└── web/                    # Next.js App Router frontend (TypeScript strict, Tailwind CSS v4)
+    ├── .env.example        # Public Supabase environment variable placeholders
+    ├── public/images/      # Local hero, styles, transformations, furniture, and CTA imagery
+    └── src/
+        ├── app/            # Layout, global design tokens, and modular landing page
+        ├── components/     # Reusable UI primitives, brand wordmark, layout, and landing sections
+        ├── config/         # Shared navigation and pending route configuration
+        ├── data/           # Typed static datasets (styles, workflow, transformations, furniture, features)
+        ├── lib/            # Class merging, en-IN currency helpers, and supabase/{env,client,server}.ts
+        └── types/          # Strict TypeScript domain models and Database contract (database.ts)
 ```
 
 ## Documentation
@@ -47,5 +74,20 @@
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — Sequential phases, dependencies, MVP priorities, and testing checkpoints
 - [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — Visual identity, color palette, typography, components, and accessibility rules
 
-## Setup Instructions
-Setup instructions are not included yet because no application code or runtime environment has been initialized in this repository. Setup steps will be added once Phase 1 scaffolding is approved and completed.
+## Setup Instructions (Frontend & Supabase Foundation)
+```bash
+cd web
+npm install
+cp .env.example .env.local   # Optional for the static landing page; required once connecting Supabase
+npm run dev                  # Starts local development server at http://localhost:3000
+npm run typecheck            # TypeScript strict check (tsc --noEmit)
+npm run lint                 # ESLint check
+npm run build                # Production build
+```
+
+### Supabase Client Architecture (`web/`)
+- **Dependencies:** `@supabase/supabase-js` and `@supabase/ssr`.
+- **Browser client (`web/src/lib/supabase/client.ts`):** `createSupabaseBrowserClient()` wraps `createBrowserClient<Database>` for Client Components using only public/publishable keys and RLS-scoped access.
+- **Server client (`web/src/lib/supabase/server.ts`):** Async `createSupabaseServerClient()` wraps `createServerClient<Database>` with Next.js `cookies()` for Server Components, Server Actions, and Route Handlers.
+- **Environment validation (`web/src/lib/supabase/env.ts`):** `isSupabaseConfigured()` and `getSupabaseEnv()` validate `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` lazily so the static landing page runs even without `.env.local`. Never commit `.env.local` or place secret/service-role keys in `NEXT_PUBLIC_*` variables.
+- **Pending:** Live Supabase project connection, authentication pages/middleware, database schema/RLS migrations, storage buckets, FastAPI (`api/`), and background workers.
