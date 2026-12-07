@@ -4,21 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { RuumivoWordmark } from "@/components/brand/ruumivo-wordmark";
 import { Button, Container } from "@/components/ui";
+import {
+  DESIGN_MY_ROOM_CTA,
+  LOGIN_ACTION,
+  PRIMARY_NAV_ITEMS,
+} from "@/config/navigation";
 import { cn } from "@/lib/cn";
-
-export interface NavItem {
-  readonly label: string;
-  readonly href?: string;
-  readonly status: "ready" | "pending";
-}
-
-const NAV_ITEMS: ReadonlyArray<NavItem> = [
-  { label: "Home", href: "#home", status: "ready" },
-  { label: "Explore Styles", href: "#explore-styles", status: "ready" },
-  { label: "How It Works", href: "#how-it-works", status: "ready" },
-  { label: "Furniture", href: "#furniture", status: "ready" },
-  { label: "Inspiration", href: "#transformations", status: "ready" },
-];
 
 /**
  * Sticky responsive site navigation bar for Ruumivo.
@@ -62,7 +53,7 @@ export function Navbar() {
             aria-label="Primary navigation"
             className="hidden lg:flex lg:items-center lg:gap-6 xl:gap-8"
           >
-            {NAV_ITEMS.map((item) =>
+            {PRIMARY_NAV_ITEMS.map((item) =>
               item.href && item.status === "ready" ? (
                 <a
                   key={item.label}
@@ -80,7 +71,7 @@ export function Navbar() {
                   type="button"
                   aria-disabled="true"
                   data-nav-status="pending"
-                  title="Coming soon"
+                  title={item.title ?? "Coming soon"}
                   className={cn(
                     "cursor-default whitespace-nowrap rounded-md px-1.5 py-1 font-sans text-sm font-medium text-muted-foreground transition-colors duration-150",
                     "hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
@@ -97,19 +88,21 @@ export function Navbar() {
               variant="ghost"
               size="sm"
               aria-disabled="true"
-              data-nav-status="pending"
-              title="Authentication coming in a later phase"
+              data-nav-status={LOGIN_ACTION.status}
+              data-planned-route={LOGIN_ACTION.plannedRoute}
+              title={LOGIN_ACTION.title}
             >
-              Log In
+              {LOGIN_ACTION.label}
             </Button>
             <Button
               variant="primary"
               size="md"
               aria-disabled="true"
-              data-nav-status="pending"
-              title="Room design studio coming in a later phase"
+              data-cta-status={DESIGN_MY_ROOM_CTA.status}
+              data-planned-route={DESIGN_MY_ROOM_CTA.plannedRoute}
+              title={DESIGN_MY_ROOM_CTA.title}
             >
-              Design My Room
+              {DESIGN_MY_ROOM_CTA.label}
             </Button>
           </div>
 
@@ -170,7 +163,7 @@ export function Navbar() {
               aria-label="Mobile navigation"
               className="flex flex-col gap-1"
             >
-              {NAV_ITEMS.map((item) =>
+              {PRIMARY_NAV_ITEMS.map((item) =>
                 item.href && item.status === "ready" ? (
                   <a
                     key={item.label}
@@ -187,7 +180,7 @@ export function Navbar() {
                     aria-disabled="true"
                     data-nav-status="pending"
                     onClick={closeMobileMenu}
-                    title="Coming soon"
+                    title={item.title ?? "Coming soon"}
                     className="flex items-center justify-between rounded-lg px-3 py-2.5 text-left font-sans text-base font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <span>{item.label}</span>
@@ -205,22 +198,24 @@ export function Navbar() {
                 size="md"
                 fullWidth
                 aria-disabled="true"
-                data-nav-status="pending"
+                data-nav-status={LOGIN_ACTION.status}
+                data-planned-route={LOGIN_ACTION.plannedRoute}
                 onClick={closeMobileMenu}
-                title="Authentication coming in a later phase"
+                title={LOGIN_ACTION.title}
               >
-                Log In
+                {LOGIN_ACTION.label}
               </Button>
               <Button
                 variant="primary"
                 size="md"
                 fullWidth
                 aria-disabled="true"
-                data-nav-status="pending"
+                data-cta-status={DESIGN_MY_ROOM_CTA.status}
+                data-planned-route={DESIGN_MY_ROOM_CTA.plannedRoute}
                 onClick={closeMobileMenu}
-                title="Room design studio coming in a later phase"
+                title={DESIGN_MY_ROOM_CTA.title}
               >
-                Design My Room
+                {DESIGN_MY_ROOM_CTA.label}
               </Button>
             </div>
           </div>
