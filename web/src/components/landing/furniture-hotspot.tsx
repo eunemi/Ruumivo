@@ -116,7 +116,7 @@ export function FurnitureHotspot({
           role="region"
           aria-label={`${product.name} preview details`}
           className={cn(
-            "absolute z-40 w-48 rounded-xl border border-border bg-surface p-3.5 text-left shadow-[var(--shadow-elevated)] sm:w-60",
+            "absolute z-40 w-44 rounded-xl border border-border bg-surface p-3.5 text-left shadow-[var(--shadow-elevated)] sm:w-60",
             horizontalPositionClass,
             verticalPositionClass,
           )}
