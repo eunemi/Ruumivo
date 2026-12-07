@@ -15,9 +15,32 @@ const manrope = Manrope({
   display: "swap",
 });
 
+const SITE_TITLE = "Ruumivo — AI Interior Design & Furniture Discovery";
+const SITE_DESCRIPTION =
+  "Explore AI-powered interior design, personalized room makeover ideas, and furniture inspiration with Ruumivo. Reimagine your space and redefine your home.";
+
+const allowIndexing =
+  process.env.NODE_ENV === "production" &&
+  process.env.ALLOW_INDEXING === "true";
+
 export const metadata: Metadata = {
-  title: "Ruumivo",
-  description: "Reimagine your space. Redefine your home.",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    type: "website",
+    siteName: "Ruumivo",
+    locale: "en_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  robots: allowIndexing
+    ? { index: true, follow: true }
+    : { index: false, follow: false },
 };
 
 interface RootLayoutProps {
