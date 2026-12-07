@@ -30,7 +30,7 @@ export function StyleSelectionPreview({
       aria-label="Illustrative style and budget customization preview"
       className="flex flex-col rounded-2xl border border-border bg-surface p-3.5 shadow-[var(--shadow-subtle)]"
     >
-      <div className="flex aspect-[4/3] w-full flex-col justify-between rounded-xl border border-border bg-background p-3">
+      <div className="flex min-h-[14rem] w-full flex-col justify-between gap-3 rounded-xl border border-border bg-background p-3 lg:aspect-[4/3]">
         {/* Style thumbnail selector */}
         <div className="space-y-2">
           <p className="font-sans text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
