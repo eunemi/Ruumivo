@@ -1,6 +1,6 @@
 # Ruumivo — System Architecture
 
-> **Status:** Proposed architecture for the pre-code engineering foundation phase. No frameworks, packages, or services have been initialized yet. Unresolved decisions are explicitly flagged in Section 8.
+> **Status:** Architecture blueprint for Ruumivo. The `web/` Next.js App Router frontend and Supabase SSR/browser client foundation (`@supabase/supabase-js`, `@supabase/ssr`, `web/src/lib/supabase/*`, `web/src/types/database.ts`, `web/.env.example`) are initialized. Live Supabase connectivity, authentication flows, database migrations/RLS, storage buckets, `api/` (FastAPI), and background workers are **not implemented yet**. Unresolved decisions are explicitly flagged in Section 8.
 
 ## 1. Proposed Technology Stack *(Proposed Until Approved)*
 - **Web Frontend:** Next.js (App Router), TypeScript (`strict: true`), Tailwind CSS, `shadcn/ui`
@@ -40,7 +40,12 @@
 ### 2.1 Web Frontend (`Next.js` + `TypeScript`)
 - **App Router:** Server Components for initial authenticated data fetching and SEO-friendly public pages (inspiration gallery); Client Components for interactive design studio, before/after slider, variant pickers, and budget board.
 - **UI Layer:** Tailwind CSS + `shadcn/ui` following `docs/DESIGN_SYSTEM.md`.
-- **Auth Session Handling:** Supabase SSR cookie-based auth with route-protection middleware.
+- **Supabase Client Foundation (Implemented):**
+  - `web/src/lib/supabase/env.ts`: Validates `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` lazily via `isSupabaseConfigured()` and `getSupabaseEnv()` so public static/marketing routes render even before credentials exist.
+  - `web/src/lib/supabase/client.ts`: `createSupabaseBrowserClient()` built on `createBrowserClient<Database>` (`@supabase/ssr`) for Client Components using only public/publishable keys and RLS-scoped queries.
+  - `web/src/lib/supabase/server.ts`: Async `createSupabaseServerClient()` built on `createServerClient<Database>` (`@supabase/ssr`) and Next.js `await cookies()` for Server Components, Server Actions, and Route Handlers. Never imported in Client Components.
+  - `web/src/types/database.ts`: Typed `Database` schema contract (currently a strict placeholder until `supabase gen types typescript` runs against live/local migrations).
+- **Auth Session Handling (Pending):** Cookie-based session-refresh middleware, login/signup flows, and route-protection guards are deferred to the upcoming Supabase Auth phase.
 
 ### 2.2 Database (`Supabase PostgreSQL + RLS`)
 Core conceptual entities (exact SQL migrations to be authored in Phase 1+):
@@ -52,6 +57,7 @@ Core conceptual entities (exact SQL migrations to be authored in Phase 1+):
 - `board_items`: Items added to a project board for budget calculation.
 - `inspirations`: Curated Indian and international style references.
 - **Authorization:** Strict Row Level Security (`auth.uid() = user_id`) on all user-owned tables.
+- **Schema & Type Generation Workflow (Planned):** Author versioned PostgreSQL migrations and RLS policies under `supabase/migrations/` (to be initialized in the schema milestone), then regenerate `web/src/types/database.ts` using `supabase gen types typescript` instead of hand-maintaining production database types.
 
 ### 2.3 Backend Services (`FastAPI` / Python)
 - Decoupled from Next.js so compute-intensive image processing, AI orchestration, and catalog matching run independently.
@@ -70,11 +76,11 @@ Core conceptual entities (exact SQL migrations to be authored in Phase 1+):
 5. **Furniture Detection & Matching:** Extract furniture categories/regions from the redesign and match against `products` / `product_variants` (respecting optional budget constraints).
 
 ## 5. Storage & Privacy
-- **Private Buckets:** Both `room-uploads` and `redesign-outputs` buckets are private (non-public).
+- **Private & Purpose-Scoped Buckets (Planned):** `room-uploads` and `redesign-outputs` buckets are strictly private (non-public). Future `profile-avatars` and `furniture-assets` buckets will be separated from private user room imagery with explicit access policies.
 - **EXIF Stripping:** All GPS coordinates, device identifiers, and camera metadata are stripped before persistent storage or external AI API transmission.
 - **Short-Lived Signed URLs:** Images are served via short-TTL signed URLs generated only after verifying project ownership.
 - **Deletion Hygiene:** Deleting a room or project deletes both database rows and underlying storage objects.
-- **Secrets Isolation:** `SUPABASE_SERVICE_ROLE_KEY` and external AI provider keys live strictly in server-side environment variables and are never exposed to client bundles.
+- **Secrets Isolation:** `SUPABASE_SERVICE_ROLE_KEY` (or secret API keys) and external AI provider keys live strictly in server-side/backend environment variables and are never placed in `NEXT_PUBLIC_*` variables or imported into browser bundles.
 
 ## 6. Background Job Architecture
 - AI redesign generation and catalog matching are long-running operations and must not block HTTP request threads.
@@ -89,8 +95,8 @@ Core conceptual entities (exact SQL migrations to be authored in Phase 1+):
 - **Mobile-Specific Additions:** Native camera capture for room uploads and ARKit/ARCore-compatible 3D model metadata on `product_variants` when AR visualization is introduced.
 
 ## 8. Unresolved Architectural Decisions
-The following decisions require alignment before scaffolding application code:
-1. **Repository Layout:** Monorepo (`web/`, `api/`, `supabase/`) vs. Next.js at repository root with `services/api/`.
+The following decisions require alignment before scaffolding backend services or production schema migrations:
+1. **Repository Layout (Partially Resolved):** `web/` is established at the monorepo root for the Next.js frontend. `api/` and `supabase/` directories will be added at the root as backend and database milestones begin.
 2. **AI Image Provider & Geometry Control:** Choice of hosted AI image API vs. self-hosted diffusion/controlnet pipeline.
 3. **Background Queue Technology:** Celery + Redis vs. Dramatiq vs. cloud-native task queue (e.g., Cloud Tasks) vs. Postgres-backed worker.
 4. **Job Status Delivery:** Short-interval polling vs. Supabase Realtime vs. Server-Sent Events (SSE).
