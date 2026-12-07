@@ -133,7 +133,7 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   :focus-visible {
@@ -146,7 +146,7 @@
 @layer components {
   .type-display {
     font-family: var(--font-serif);
-    font-size: clamp(2.5rem, 4vw + 1rem, 4rem);
+    font-size: clamp(2.125rem, 4vw + 1rem, 4rem);
     line-height: 1.08;
     letter-spacing: -0.025em;
     font-weight: 500;
