@@ -1,6 +1,6 @@
 # Ruumivo — System Architecture
 
-> **Status:** Architecture blueprint for Ruumivo. The `web/` Next.js App Router frontend and Supabase SSR/browser client foundation (`@supabase/supabase-js`, `@supabase/ssr`, `web/src/lib/supabase/*`, `web/src/types/database.ts`, `web/.env.example`) are initialized. Live Supabase connectivity, authentication flows, database migrations/RLS, storage buckets, `api/` (FastAPI), and background workers are **not implemented yet**. Unresolved decisions are explicitly flagged in Section 8.
+> **Status:** Architecture blueprint for Ruumivo. The `web/` Next.js App Router frontend, Supabase SSR/browser client foundation (`@supabase/supabase-js`, `@supabase/ssr`, `web/src/lib/supabase/*`, `web/src/types/database.ts`, `web/.env.example`), and versioned initial SQL migrations (`supabase/migrations/`, `supabase/seed.sql`, `docs/DATABASE_SCHEMA.md`) are prepared. Live Supabase connectivity, migration execution, authentication flows, storage buckets, `api/` (FastAPI), and background workers are **not operational yet**. Unresolved decisions are explicitly flagged in Section 8.
 
 ## 1. Proposed Technology Stack *(Proposed Until Approved)*
 - **Web Frontend:** Next.js (App Router), TypeScript (`strict: true`), Tailwind CSS, `shadcn/ui`
@@ -45,19 +45,23 @@
   - `web/src/lib/supabase/client.ts`: `createSupabaseBrowserClient()` built on `createBrowserClient<Database>` (`@supabase/ssr`) for Client Components using only public/publishable keys and RLS-scoped queries.
   - `web/src/lib/supabase/server.ts`: Async `createSupabaseServerClient()` built on `createServerClient<Database>` (`@supabase/ssr`) and Next.js `await cookies()` for Server Components, Server Actions, and Route Handlers. Never imported in Client Components.
   - `web/src/types/database.ts`: Typed `Database` schema contract (currently a strict placeholder until `supabase gen types typescript` runs against live/local migrations).
-- **Auth Session Handling (Pending):** Cookie-based session-refresh middleware, login/signup flows, and route-protection guards are deferred to the upcoming Supabase Auth phase.
+- **Authentication UI Layer (Implemented — UI Only):** Split-screen `AuthLayout` and route group `web/src/app/(auth)/` (`/login`, `/signup`, `/forgot-password`, `/reset-password`) with `AuthHeader`, `AuthForm`, `FormField`, `PasswordInput`, `PasswordRequirements`, `FormError`, `FormStatus`, `AuthDivider`, and client validation helpers (`web/src/lib/validation/auth.ts`). Social OAuth (`Continue with Google`) is omitted until explicitly approved in `docs/PRODUCT_SPEC.md` with official Google branding assets.
+- **Auth Session Handling (Pending):** Live Supabase Auth API calls, cookie-based session-refresh middleware, password recovery token verification, and route-protection guards are deferred to the upcoming Supabase Auth integration phase.
 
 ### 2.2 Database (`Supabase PostgreSQL + RLS`)
-Core conceptual entities (exact SQL migrations to be authored in Phase 1+):
-- `profiles`: User profile metadata and style preferences.
-- `projects`: User design projects (title, room type, target budget).
-- `room_photos`: Private storage object keys, sanitization status, room metadata.
-- `redesign_jobs` & `redesigns`: Async job status (`queued`, `processing`, `completed`, `failed`), chosen theme/style, prompt parameters, and output storage keys.
-- `products` & `product_variants`: Furniture catalog items, pricing, dimensions, finishes/colors, and outbound merchant URLs.
-- `board_items`: Items added to a project board for budget calculation.
-- `inspirations`: Curated Indian and international style references.
-- **Authorization:** Strict Row Level Security (`auth.uid() = user_id`) on all user-owned tables.
-- **Schema & Type Generation Workflow (Planned):** Author versioned PostgreSQL migrations and RLS policies under `supabase/migrations/` (to be initialized in the schema milestone), then regenerate `web/src/types/database.ts` using `supabase gen types typescript` instead of hand-maintaining production database types.
+Initial foundation tables authored in `supabase/migrations/20261210000100_initial_schema.sql` and secured in `supabase/migrations/20261210000200_rls_and_grants.sql` (execution and live RLS verification pending local/hosted database setup; see `docs/DATABASE_SCHEMA.md` for full columns, constraints, ERD, and RLS matrix):
+- `profiles`: Per-user preferences linked 1:1 to `auth.users` (`ON DELETE CASCADE`), auto-provisioned via `public.handle_new_user()`.
+- `interior_styles`: Curated Indian, International, and Aesthetic design themes (public `SELECT` when `is_active = true`; dev seed records in `supabase/seed.sql`).
+- `projects`: User-owned interior design projects (`draft`, `active`, `archived`) supporting multiple rooms.
+- `rooms`: Individual spaces within a project (`living_room`, `bedroom`, etc.), fixed-precision `NUMERIC(12, 2)` budget bounds, private photo object keys, and optional `preferred_style_id`.
+
+Planned future entities (not yet created):
+- `redesign_jobs`, `redesigns`, `design_variations`, `color_palettes`
+- `products`, `product_categories`, `retailers`, `product_recommendations`, `design_to_product_mappings`
+- `wishlists`, `shopping_lists`, `shopping_list_items`, `budget_estimates` (`board_items`)
+- `administrative_audit_logs`, `subscription_and_credit_records`, `3d_model_assets`
+- **Authorization:** Strict Row Level Security (`(SELECT auth.uid()) = user_id` or inherited parent project ownership) paired with least-privilege table/column grants.
+- **Schema & Type Generation Workflow:** Versioned forward-only SQL migrations and RLS policies live under `supabase/migrations/`. Once applied to an authorized local or dev Supabase database, regenerate `web/src/types/database.ts` via `supabase gen types typescript` instead of hand-maintaining production database types.
 
 ### 2.3 Backend Services (`FastAPI` / Python)
 - Decoupled from Next.js so compute-intensive image processing, AI orchestration, and catalog matching run independently.
