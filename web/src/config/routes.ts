@@ -1,0 +1,92 @@
+/**
+ * Central Ruumivo route classification registry.
+ * Distinguishes public marketing pages, guest-oriented auth pages, verification/recovery callbacks,
+ * implemented protected pages, and future planned protected routes without creating placeholder pages.
+ */
+
+export const PUBLIC_ROUTES = ["/"] as const;
+
+export const PLANNED_PUBLIC_ROUTES = [
+  "/styles",
+  "/furniture",
+  "/transformations",
+] as const;
+
+/**
+ * Guest-oriented auth entry routes that redirect already signed-in users to the workspace.
+ */
+export const GUEST_ONLY_ROUTES = ["/login", "/signup"] as const;
+
+/**
+ * Auth lifecycle routes that must remain accessible regardless of session state
+ * (e.g., password recovery confirmation, reset link flow, OTP/PKCE callbacks).
+ */
+export const AUTH_LIFECYCLE_ROUTES = [
+  "/forgot-password",
+  "/reset-password",
+  "/auth/confirm",
+] as const;
+
+/**
+ * Implemented protected routes requiring a server-verified authenticated user session.
+ */
+export const PROTECTED_ROUTES = ["/dashboard"] as const;
+
+/**
+ * Future protected routes reserved for upcoming milestones (do not link or bypass as ready).
+ */
+export const PLANNED_PROTECTED_ROUTES = [
+  "/studio",
+  "/projects",
+  "/designer",
+  "/saved-designs",
+  "/wishlist",
+  "/shopping-list",
+  "/settings",
+] as const;
+
+export const DEFAULT_AUTHENTICATED_ROUTE = "/dashboard";
+export const DEFAULT_UNAUTHENTICATED_ROUTE = "/";
+export const LOGIN_ROUTE = "/login";
+
+const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
+  "/",
+  "/dashboard",
+];
+
+function matchesRoutePrefix(pathname: string, prefix: string): boolean {
+  if (prefix === "/") {
+    return pathname === "/";
+  }
+
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+export function isProtectedRoute(pathname: string): boolean {
+  return PROTECTED_ROUTES.some((route) =>
+    matchesRoutePrefix(pathname, route),
+  );
+}
+
+export function isGuestOnlyRoute(pathname: string): boolean {
+  return GUEST_ONLY_ROUTES.some((route) =>
+    matchesRoutePrefix(pathname, route),
+  );
+}
+
+export function isAuthNoStoreRoute(pathname: string): boolean {
+  return (
+    isProtectedRoute(pathname) ||
+    isGuestOnlyRoute(pathname) ||
+    AUTH_LIFECYCLE_ROUTES.some((route) => matchesRoutePrefix(pathname, route))
+  );
+}
+
+/**
+ * Allowlist of currently implemented internal pathnames valid as redirect destinations after login/verification.
+ */
+export function isSupportedPostAuthPath(pathname: string): boolean {
+  return SUPPORTED_POST_AUTH_PATHS.some((route) =>
+    matchesRoutePrefix(pathname, route),
+  );
+}
