@@ -1,105 +1,82 @@
-# Ruumivo — Supabase SSR Authentication Integration Guide
+# Ruumivo — Supabase SSR Authentication, Protected Routes & Access Control Guide
 
-> **Current Status:** **Code Implementation Complete — Live Project Execution & Email Flow Verification Pending.**
-> All Next.js App Router authentication routes, SSR Server Actions, `GET /auth/confirm` verification handler, `web/src/proxy.ts` session-refresh proxy, safe redirect/origin validation, and Navbar sign-out UI are implemented and verified locally at compile/build time. End-to-end tests against a live Supabase project remain **pending** until `web/.env.local` credentials, database migrations (`supabase/migrations/`), and Supabase Dashboard email templates are configured by the project owner.
+> **Current Status:** **Code Implementation Complete — Live Project Execution & End-to-End Integration Verification Pending.**
+> Route classification, Next.js `16.5.0` SSR session-refresh proxy (`web/src/proxy.ts`), server-side identity & profile guards (`requireUser`, `requireVerifiedProfile`, `getCurrentUser`, `getCurrentProfile`), protected route group `(protected)` + minimal `/dashboard` verification checkpoint, open-redirect hardening, `Cache-Control: private, no-store` enforcement, and auth-aware `Navbar` are implemented and verified locally. Live end-to-end tests against a configured Supabase project remain **pending** `web/.env.local` credentials, applied `supabase/migrations/`, and Supabase Dashboard templates.
 
 ---
 
-## 1. Architecture Overview
+## 1. Route Classification (`web/src/config/routes.ts`)
 
-Authentication uses **@supabase/ssr** and **@supabase/supabase-js** with Next.js **16.5.0 App Router**, HTTP-only-compatible cookie synchronization, and server-side verification:
+| Classification | Routes | Session & Cache Behavior |
+| --- | --- | --- |
+| **Public** | `/` *(implemented)*; `/styles`, `/furniture`, `/transformations` *(planned)* | Accessible without authentication. Uses static-friendly rendering when unconfigured; personalized header state disables public caching via `cookies()` + proxy `private, no-store`. |
+| **Guest-Only** | `/login`, `/signup` | Accessible to unauthenticated visitors. Authenticated users are redirected cleanly to validated `?next=` or `/dashboard` (via both `proxy.ts` and page-level server checks) with refreshed cookies preserved. |
+| **Auth Lifecycle** | `/forgot-password`, `/reset-password`, `/auth/confirm` | Never treated as guest-only; must stay reachable during verification and password recovery. `/reset-password` authorizes password updates **only** with verified `user` + JWT `amr: recovery`. |
+| **Protected (Implemented)** | `/dashboard` *(internal access checkpoint)* | Enforces auth at three boundaries (`web/src/proxy.ts`, `(protected)/layout.tsx`, and `(protected)/dashboard/page.tsx`). Unauthenticated users redirect to `/login?next=/dashboard&auth_reason=auth_required`. |
+| **Protected (Planned)** | `/studio`, `/projects`, `/designer`, `/saved-designs`, `/wishlist`, `/shopping-list`, `/settings` | Reserved in `PLANNED_PROTECTED_ROUTES`; not implemented yet. |
+
+---
+
+## 2. Authentication & Access-Control Architecture
+
+Authentication uses **@supabase/ssr** and **@supabase/supabase-js** with Next.js **16.5.0 App Router**, HTTP cookie synchronization, and independent server-side verification:
 
 | Responsibility | Module | Role |
 | --- | --- | --- |
-| SSR Session Proxy | [web/src/proxy.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/proxy.ts), [web/src/lib/supabase/proxy.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/proxy.ts) | Refreshes expiring sessions via `supabase.auth.getUser()`, syncs cookies across requests/responses, sets `Cache-Control: private, no-store` on auth routes and signed-in requests |
+| Route Classification | [web/src/config/routes.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/config/routes.ts) | Single source of truth for route groups, protected prefixes, and allowlisted post-auth redirect destinations (`/` and `/dashboard`) |
+| SSR Session Proxy | [web/src/proxy.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/proxy.ts), [web/src/lib/supabase/proxy.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/proxy.ts) | Refreshes expiring tokens via `supabase.auth.getUser()`, skips static assets/fonts/images, handles guest & protected redirects with cookie preservation, sets `Cache-Control: private, no-store` |
 | Server Client Factory | [web/src/lib/supabase/server.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/server.ts) | Per-request SSR client using Next.js `await cookies()` (`getAll` / `setAll`) |
 | Browser Client Factory | [web/src/lib/supabase/client.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/client.ts) | Public browser client factory using publishable key only |
-| Verified Identity Context | [web/src/lib/supabase/auth-context.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/auth-context.ts) | Calls `supabase.auth.getUser()`, inspects `supabase.auth.getClaims().claims.amr` for recovery sessions (`amr: recovery`), and reads `public.profiles` via RLS |
+| Verified Identity Context | [web/src/lib/supabase/auth-context.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/auth-context.ts) | Request-scoped React `cache()` resolver calling `getUser()`, inspecting `getClaims().claims.amr`, distinguishing `service_unavailable` outages, and reading RLS-scoped `profiles` |
+| Reusable Server Guards | [web/src/lib/supabase/guards.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/guards.ts) | Exports `getCurrentUser`, `getCurrentProfile`, `requireUser`, `requireVerifiedProfile`, and `AuthServiceUnavailableError` |
+| Protected Shell & Checkpoint | [web/src/app/(protected)/layout.tsx](file:///home/rudra/Music/arya%20yadav%20project/web/src/app/%28protected%29/layout.tsx), [dashboard/page.tsx](file:///home/rudra/Music/arya%20yadav%20project/web/src/app/%28protected%29/dashboard/page.tsx), [error.tsx](file:///home/rudra/Music/arya%20yadav%20project/web/src/app/%28protected%29/error.tsx) | Independent per-route guard checks, `force-dynamic` rendering, minimal checkpoint UI, and safe service-outage error boundary |
 | Server Auth Mutations | [web/src/lib/auth/actions.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/auth/actions.ts) | POST Server Actions (`signUpAction`, `signInAction`, `requestPasswordResetAction`, `updatePasswordAction`, `signOutAction`) |
 | Email / PKCE Callback | [web/src/app/auth/confirm/route.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/app/auth/confirm/route.ts) | `GET /auth/confirm` handles `verifyOtp({ type, token_hash })` and PKCE `exchangeCodeForSession(code)` |
-| URL & Origin Guard | [web/src/lib/supabase/redirects.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/redirects.ts) | Validates `NEXT_PUBLIC_SITE_URL` (`getAuthOrigin`) and internal redirect paths (`sanitizeInternalRedirect`) |
+| URL & Origin Guard | [web/src/lib/supabase/redirects.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/redirects.ts) | Validates `NEXT_PUBLIC_SITE_URL` (`getAuthOrigin`) and multi-pass decoded internal redirects (`sanitizeInternalRedirect`) |
 | Safe Error Mapping | [web/src/lib/supabase/auth-errors.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/lib/supabase/auth-errors.ts) | Translates Supabase `AuthError` codes into non-enumerating user messages without exposing raw DB details |
 
 ---
 
-## 2. Authentication Routes & Flows
+## 3. Authentication vs Authorization & Defense-in-Depth
 
-1. **Sign Up (`/signup` -> `signUpAction` -> `/auth/confirm`)**
-   - Server-validates trimmed `fullName` (`1..120` chars, full Unicode support), `email`, raw untrimmed `password` (`>= 8` chars baseline), and exact `confirmPassword` match.
-   - Calls `supabase.auth.signUp({ email, password, options: { emailRedirectTo, data: { full_name } } })`.
-   - Does **not** insert a duplicate row into `public.profiles`; relies cleanly on the PostgreSQL `on_auth_user_created` trigger (`handle_new_user()`).
-   - Never assigns admin roles from client metadata.
-   - When email confirmation is enabled (`data.session === null`), explicitly instructs the user to verify their email inbox without pretending they are logged in.
-
-2. **Email Verification (`GET /auth/confirm`)**
-   - Supports `token_hash` + `type` (`signup`, `email`, `recovery`, `email_change`) via `verifyOtp`, and PKCE `code` via `exchangeCodeForSession`.
-   - Rejects disallowed OTP types and untrusted redirect URLs (`sanitizeInternalRedirect`).
-   - Invalid/expired confirmation links redirect to `/login?auth_error=verification_failed`; failed recovery links redirect to `/reset-password?recovery_error=invalid_or_expired`.
-
-3. **Sign In (`/login` -> `signInAction`)**
-   - Server-validates email and non-empty raw password (`validateLoginPassword`).
-   - Uses `supabase.auth.signInWithPassword({ email, password })`.
-   - Returns unified `"Invalid email address or password."` on credential failures to prevent account enumeration, explicit guidance on `email_not_confirmed`, and rate-limit/network errors safely.
-   - Redirects authenticated users to validated internal `next` target (default `/`; dashboard `/studio` remains pending).
-
-4. **Password Recovery (`/forgot-password` -> `/auth/confirm` -> `/reset-password`)**
-   - `requestPasswordResetAction` validates email, builds allowlisted `${origin}/auth/confirm?next=/reset-password`, surfaces network/rate-limit/config errors honestly, and returns generic `"If an account exists for this email address, you will receive password reset instructions."` otherwise.
-   - `/reset-password` and `updatePasswordAction` authorize password updates **only** when BOTH `supabase.auth.getUser()` confirms an active user AND `supabase.auth.getClaims()` verifies `amr` includes `"recovery"`. Normal logged-in sessions or arbitrary query params cannot authorize a password change on `/reset-password`.
-   - After `supabase.auth.updateUser({ password })` succeeds, displays explicit success confirmation and notes that existing sessions on other devices are not automatically revoked unless global sign-out / password-change revocation is enforced.
-
-5. **Logout (`LogoutButton` -> `signOutAction`)**
-   - Uses a mutation POST Server Action (never GET).
-   - Calls `supabase.auth.signOut({ scope: "local" })` so the current browser session closes cleanly even on transient network drops (`scope: "global"` remains available if "Sign out everywhere" is added later), revalidates layout state, and redirects to `/`.
+- **Authentication** verifies *who* the caller is on every protected request using Supabase Auth (`supabase.auth.getUser()` via HTTP-only-compatible SSR cookies, never trusting unverified browser payloads or raw `getSession()` user objects).
+- **Authorization** verifies *what* the verified user owns or can mutate:
+  - Proxy checks in `proxy.ts` provide fast edge redirect UX, **never** standalone security.
+  - `(protected)/layout.tsx`, every protected `page.tsx`, every Server Action, and every Route Handler independently validate user identity (`requireUser()` / `getClaims()`).
+  - Data queries run strictly under PostgreSQL Row Level Security (`supabase/migrations/20261210000200_rls_and_grants.sql`) keyed to `(SELECT auth.uid())`, never bypassing RLS with `service_role` for ordinary user access.
+- **Service Outages vs Auth Failures:** Upstream fetch outages (`AuthRetryableFetchError`) raise `AuthServiceUnavailableError` rendered cleanly by `app/(protected)/error.tsx` so signed-in users are not misdirected as logged out during network glitches.
 
 ---
 
-## 3. Environment Variables (`web/.env.local`)
+## 4. Session Lifecycle, Multi-Tab & Navigation Strategy
+
+1. **Refresh & Multi-Tab Sync:** Supabase GoTrue coordinates single-flight refresh token rotation server-side across browser tabs using shared SSR cookies synced by `proxy.ts`.
+2. **Logout Cleanup:** `LogoutButton` triggers a POST Server Action calling `supabase.auth.signOut({ scope: "local" })`, runs `revalidatePath("/", "layout")`, and redirects to `/`. All `(protected)` routes force dynamic rendering (`Cache-Control: private, no-store`), preventing cached private UI after sign-out.
+3. **Auth-Aware Navbar (`Navbar`):** Receives verified server identity from [web/src/app/page.tsx](file:///home/rudra/Music/arya%20yadav%20project/web/src/app/page.tsx) (no extra client-side auth fetch or flicker on public `/` load): renders `"Log In"` for guests, and `"Dashboard"` (`/dashboard`) + user display pill + `"Sign Out"` for signed-in visitors.
+4. **`Design My Room` CTA Strategy:** Until `/studio` (AI Room Designer) is implemented in Phases 2/3, `DESIGN_MY_ROOM_CTA` remains explicitly marked `status: "pending"` (`plannedRoute: "/studio"`) across Navbar, Hero, and Final CTA so the platform never misrepresents unbuilt AI design capabilities.
+
+---
+
+## 5. Future Contracts: FastAPI & Role-Based Access Control (RBAC)
+
+- **Future FastAPI Integration:** Protected Next.js server routes or client calls will forward verified Supabase JWTs (`Authorization: Bearer <access_token>`) validated by FastAPI against Supabase JWKS/JWT verification before invoking AI pipelines or privileged storage cleanup.
+- **Future RBAC Strategy (`user` vs `admin` — Planned, Not Implemented):**
+  - Regular users remain the default role across all MVP tables.
+  - Any future administrator privilege must reside in a server-controlled table (e.g., `user_roles` with zero `authenticated` write grants) or verified Custom Access Token hook claims — **never** in client-editable `public.profiles` fields or `auth.users.raw_user_meta_data`.
+
+---
+
+## 6. Environment Variables (`web/.env.local`) & Dashboard Configuration
 
 Copy [web/.env.example](file:///home/rudra/Music/arya%20yadav%20project/web/.env.example) to `web/.env.local` (never commit `.env.local`):
-
 - `NEXT_PUBLIC_SUPABASE_URL` — Project URL (`https://<project-ref>.supabase.co`)
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key (`sb_publishable_*`, or legacy public `anon` key)
-- `NEXT_PUBLIC_SITE_URL` — Application base origin (`http://localhost:3000` in dev; **required** verified HTTPS domain in production so password-reset redirects never rely on spoofable `Host` headers)
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Publishable key (`sb_publishable_*` or legacy `anon` key)
+- `NEXT_PUBLIC_SITE_URL` — `http://localhost:3000` in dev; **required** verified HTTPS origin in production
 
-Never place `SUPABASE_SERVICE_ROLE_KEY` or secret keys inside `web/.env.local` or any `NEXT_PUBLIC_*` variable.
-
----
-
-## 4. Required Supabase Dashboard Configuration (Manual Setup)
-
-Before live authentication testing:
-
-1. **Providers (`Authentication -> Providers -> Email`)**:
-   - Enable Email provider.
-   - Keep **Confirm email** enabled (do not disable email confirmation just to simplify development).
-   - Align **Minimum password length** to at least **8** characters (and enable HIBP leaked password protection if available on your plan).
-   - Leave Google OAuth disabled unless officially approved with product spec updates and client credentials.
-2. **URL Configuration (`Authentication -> URL Configuration`)**:
-   - **Site URL:** `http://localhost:3000` (development) / exact approved production HTTPS domain (production).
-   - **Redirect URLs:** Explicitly allowlist:
-     - `http://localhost:3000/auth/confirm`
-     - `https://<approved-production-domain>/auth/confirm` *(avoid broad wildcard patterns in production)*.
+### Required Supabase Dashboard Settings
+1. **Email Provider (`Authentication -> Providers -> Email`)**: Keep Email enabled, **Confirm email = ON**, minimum password length `>= 8`. Leave Google OAuth disabled until explicitly approved with client credentials.
+2. **URL Configuration (`Authentication -> URL Configuration`)**: Set **Site URL** (`http://localhost:3000` in dev; exact production origin in prod) and explicitly allowlist `/auth/confirm` under **Redirect URLs** (avoid broad wildcards in prod).
 3. **Email Templates (`Authentication -> Email Templates`)**:
-   Default Supabase templates do not always match SSR `token_hash` verification across devices/browsers. Update both templates:
-   - **Confirm signup (`Confirm your signup`):**
-     ```text
-     {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
-     ```
-   - **Reset password (`Reset Password`):**
-     ```text
-     {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery
-     ```
-4. **Rate Limits & Email Delivery (`Authentication -> Rate Limits` & `Project Settings -> Auth -> SMTP Settings`)**:
-   - Supabase built-in email delivery is strictly rate-limited and intended for initial development/testing only (often ~2–4 emails/hour to team/allowlisted addresses).
-   - Configure a custom production SMTP provider (e.g., Resend / Postmark / SES) and review Supabase rate limits + CAPTCHA protection (Turnstile/hCaptcha) before public production launch.
-5. **Apply Initial Database Schema**:
-   - Apply `supabase/migrations/20261210000100_initial_schema.sql` and `supabase/migrations/20261210000200_rls_and_grants.sql` before testing signup so `public.handle_new_user()` provisions `public.profiles` automatically.
-
----
-
-## 5. Known Limitations & Pending Items
-
-- **Live verification pending:** Workspace currently has no `web/.env.local`, no installed Supabase CLI, and no applied PostgreSQL schema, so live signup/email/login/recovery/logout execution against Supabase Cloud or local Supabase Docker stack remains unverified.
-- **Google OAuth:** Not approved or configured; no Google login button is rendered.
-- **Legal pages:** `/privacy` and `/terms` remain pending pre-launch.
-- **Protected app routes:** Dashboard (`/studio` / workspace protection) is deferred to the next feature phase.
+   - **Confirm signup:** `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+   - **Reset password:** `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+4. **SMTP, Rate Limits & Migrations:** Configure production SMTP (Supabase default email delivery is strictly rate-limited for development), review rate limits / CAPTCHA, and apply `supabase/migrations/` before testing signup/dashboard profile sync.
