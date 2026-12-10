@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { DEFAULT_AUTHENTICATED_ROUTE } from "@/config/routes";
 import { hasRecoveryAmr } from "@/lib/supabase/auth-context";
 import {
   mapPasswordResetRequestError,
@@ -81,7 +82,7 @@ export async function signInAction(
   const password = getStringField(formData, "password");
   const nextTarget = sanitizeInternalRedirect(
     getStringField(formData, "next"),
-    "/",
+    DEFAULT_AUTHENTICATED_ROUTE,
   );
 
   const emailError = validateEmail(email);
@@ -244,7 +245,7 @@ export async function signUpAction(
 
   if (hasActiveSession) {
     revalidatePath("/", "layout");
-    redirect("/");
+    redirect(DEFAULT_AUTHENTICATED_ROUTE);
   }
 
   return {
