@@ -6,6 +6,7 @@ import { LogoutButton } from "@/components/auth/logout-button";
 import { RuumivoWordmark } from "@/components/brand/ruumivo-wordmark";
 import { Button, buttonVariants, Container } from "@/components/ui";
 import {
+  DASHBOARD_ACTION,
   DESIGN_MY_ROOM_CTA,
   LOGIN_ACTION,
   PRIMARY_NAV_ITEMS,
@@ -115,11 +116,19 @@ export function Navbar({ user = null }: NavbarProps) {
               <>
                 <span
                   aria-label={`Signed in as ${user.displayName}`}
-                  className="max-w-[160px] truncate rounded-full border border-border bg-secondary px-3 py-1 font-sans text-xs font-medium text-foreground"
+                  className="max-w-[140px] truncate rounded-full border border-border bg-secondary px-3 py-1 font-sans text-xs font-medium text-foreground"
                   title={user.displayName}
                 >
                   {user.displayName}
                 </span>
+                {DASHBOARD_ACTION.href && DASHBOARD_ACTION.status === "ready" ? (
+                  <Link
+                    href={DASHBOARD_ACTION.href}
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
+                  >
+                    {DASHBOARD_ACTION.label}
+                  </Link>
+                ) : null}
                 <LogoutButton variant="ghost" size="sm" />
               </>
             ) : LOGIN_ACTION.href && LOGIN_ACTION.status === "ready" ? (
@@ -213,19 +222,39 @@ export function Navbar({ user = null }: NavbarProps) {
               {PRIMARY_NAV_ITEMS.map((item) => renderNavItem(item, "mobile"))}
             </nav>
 
-            <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-4 sm:flex-row sm:items-center">
+            <div
+              className={cn(
+                "mt-4 flex flex-col gap-2.5 border-t border-border pt-4",
+                !user && "sm:flex-row sm:items-center",
+              )}
+            >
               {user ? (
-                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex w-full flex-col gap-2">
                   <p className="type-body-sm font-medium text-foreground">
                     Signed in as{" "}
                     <span className="font-semibold">{user.displayName}</span>
                   </p>
-                  <LogoutButton
-                    variant="outline"
-                    size="md"
-                    fullWidth
-                    onSubmitted={closeMobileMenu}
-                  />
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    {DASHBOARD_ACTION.href && DASHBOARD_ACTION.status === "ready" ? (
+                      <Link
+                        href={DASHBOARD_ACTION.href}
+                        onClick={closeMobileMenu}
+                        className={buttonVariants({
+                          variant: "secondary",
+                          size: "md",
+                          fullWidth: true,
+                        })}
+                      >
+                        {DASHBOARD_ACTION.label}
+                      </Link>
+                    ) : null}
+                    <LogoutButton
+                      variant="outline"
+                      size="md"
+                      fullWidth
+                      onSubmitted={closeMobileMenu}
+                    />
+                  </div>
                 </div>
               ) : LOGIN_ACTION.href && LOGIN_ACTION.status === "ready" ? (
                 <Link
