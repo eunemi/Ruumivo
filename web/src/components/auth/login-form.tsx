@@ -8,12 +8,14 @@ import { FormError } from "@/components/auth/form-error";
 import { FormStatus } from "@/components/auth/form-status";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button, Input } from "@/components/ui";
+import { DEFAULT_AUTHENTICATED_ROUTE } from "@/config/routes";
 import { signInAction, type LoginActionState } from "@/lib/auth/actions";
 import { validateEmail, validateLoginPassword } from "@/lib/validation/auth";
 
 export interface LoginFormProps {
   readonly isConfigured?: boolean;
   readonly initialError?: string;
+  readonly initialNotice?: string;
   readonly redirectTo?: string;
 }
 
@@ -32,7 +34,8 @@ const INITIAL_LOGIN_STATE: LoginActionState = {
 export function LoginForm({
   isConfigured = false,
   initialError,
-  redirectTo = "/",
+  initialNotice,
+  redirectTo = DEFAULT_AUTHENTICATED_ROUTE,
 }: LoginFormProps) {
   const [serverState, formAction, isPending] = useActionState(
     signInAction,
@@ -109,6 +112,12 @@ export function LoginForm({
             tone="warning"
             title="Supabase Setup Required"
             message="Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in web/.env.local to sign in."
+          />
+        ) : initialNotice && !activeFormError ? (
+          <FormStatus
+            tone="info"
+            title="Sign In Required"
+            message={initialNotice}
           />
         ) : null
       }
