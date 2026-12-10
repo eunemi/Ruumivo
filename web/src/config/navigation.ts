@@ -37,6 +37,12 @@ export const SIGNUP_ACTION: NavigationItem = {
   status: "ready",
 };
 
+export const DASHBOARD_ACTION: NavigationItem = {
+  label: "Dashboard",
+  href: "/dashboard",
+  status: "ready",
+};
+
 export const FOOTER_EXPLORE_LINKS: ReadonlyArray<NavigationItem> = [
   { label: "Interior Styles", href: "#explore-styles", status: "ready" },
   { label: "Room Inspiration", href: "#transformations", status: "ready" },
