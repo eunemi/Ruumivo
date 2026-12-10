@@ -73,7 +73,7 @@ export function FormStatus({
         )}
       </svg>
 
-      <div className="space-y-0.5">
+      <div className="min-w-0 flex-1 space-y-0.5 [overflow-wrap:anywhere]">
         {title ? (
           <p className="type-body-sm font-semibold">{title}</p>
         ) : null}
