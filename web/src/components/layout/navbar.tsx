@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { RuumivoWordmark } from "@/components/brand/ruumivo-wordmark";
-import { Button, Container } from "@/components/ui";
+import { Button, buttonVariants, Container } from "@/components/ui";
 import {
   DESIGN_MY_ROOM_CTA,
   LOGIN_ACTION,
@@ -102,16 +102,25 @@ export function Navbar() {
           </nav>
 
           <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-disabled="true"
-              data-nav-status={LOGIN_ACTION.status}
-              data-planned-route={LOGIN_ACTION.plannedRoute}
-              title={LOGIN_ACTION.title}
-            >
-              {LOGIN_ACTION.label}
-            </Button>
+            {LOGIN_ACTION.href && LOGIN_ACTION.status === "ready" ? (
+              <Link
+                href={LOGIN_ACTION.href}
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
+                {LOGIN_ACTION.label}
+              </Link>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-disabled="true"
+                data-nav-status={LOGIN_ACTION.status}
+                data-planned-route={LOGIN_ACTION.plannedRoute}
+                title={LOGIN_ACTION.title}
+              >
+                {LOGIN_ACTION.label}
+              </Button>
+            )}
             <Button
               variant="primary"
               size="md"
@@ -185,18 +194,32 @@ export function Navbar() {
             </nav>
 
             <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-4 sm:flex-row">
-              <Button
-                variant="outline"
-                size="md"
-                fullWidth
-                aria-disabled="true"
-                data-nav-status={LOGIN_ACTION.status}
-                data-planned-route={LOGIN_ACTION.plannedRoute}
-                onClick={closeMobileMenu}
-                title={LOGIN_ACTION.title}
-              >
-                {LOGIN_ACTION.label}
-              </Button>
+              {LOGIN_ACTION.href && LOGIN_ACTION.status === "ready" ? (
+                <Link
+                  href={LOGIN_ACTION.href}
+                  onClick={closeMobileMenu}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "md",
+                    fullWidth: true,
+                  })}
+                >
+                  {LOGIN_ACTION.label}
+                </Link>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  aria-disabled="true"
+                  data-nav-status={LOGIN_ACTION.status}
+                  data-planned-route={LOGIN_ACTION.plannedRoute}
+                  onClick={closeMobileMenu}
+                  title={LOGIN_ACTION.title}
+                >
+                  {LOGIN_ACTION.label}
+                </Button>
+              )}
               <Button
                 variant="primary"
                 size="md"
