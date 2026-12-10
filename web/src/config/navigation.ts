@@ -27,9 +27,14 @@ export const DESIGN_MY_ROOM_CTA: NavigationItem = {
 
 export const LOGIN_ACTION: NavigationItem = {
   label: "Log In",
-  status: "pending",
-  plannedRoute: "/login",
-  title: "Authentication (/login) coming in a later phase",
+  href: "/login",
+  status: "ready",
+};
+
+export const SIGNUP_ACTION: NavigationItem = {
+  label: "Create Account",
+  href: "/signup",
+  status: "ready",
 };
 
 export const FOOTER_EXPLORE_LINKS: ReadonlyArray<NavigationItem> = [
