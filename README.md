@@ -3,10 +3,10 @@
 **Ruumivo** is an AI-powered interior design and furniture shopping platform. Users will be able to upload photos of their rooms, generate AI-powered redesign concepts across Indian and international interior styles, discover and customize real shoppable furniture, and manage their room budget—with mobile and AR visualization planned for future phases.
 
 ## Current Project Status
-> **Phase 1 In Progress (Frontend Design System, Static Landing Page & Supabase Client Foundation):** The Next.js App Router frontend in `web/` is initialized with Ruumivo's global design tokens, the 9-section landing page, and the Supabase SSR/browser client foundation (`@supabase/supabase-js`, `@supabase/ssr`, `web/.env.example`, `web/src/types/database.ts`, and `web/src/lib/supabase/`). Live Supabase project connection, authentication flows, database tables/RLS, storage buckets, FastAPI AI services, live furniture catalog APIs, and secondary application routes are **not implemented yet**.
+> **Phase 1 In Progress (Frontend Design System, Landing Page, Authentication UI, Supabase Client & Initial Schema SQL Prepared):** The Next.js App Router frontend in `web/` now includes the 9-section landing page, split-screen authentication UI routes (`/login`, `/signup`, `/forgot-password`, `/reset-password`), client validation helpers (`web/src/lib/validation/auth.ts`), Supabase SSR/browser client foundation (`@supabase/supabase-js`, `@supabase/ssr`, `web/.env.example`, `web/src/types/database.ts`, `web/src/lib/supabase/`), and initial PostgreSQL/RLS migrations (`supabase/migrations/`, `supabase/seed.sql`, `docs/DATABASE_SCHEMA.md`). Live Supabase connectivity, migration execution, live authentication API calls, session middleware, protected routes, storage buckets, FastAPI AI services, live furniture catalog APIs, and legal/studio pages are **not implemented or executed yet**.
 
 ### Implemented Landing Page Structure (`web/src/app/page.tsx`)
-1. `Navbar` (`web/src/components/layout/navbar.tsx`) — sticky header, section anchor links (`#home`, `#explore-styles`, `#how-it-works`, `#furniture`, `#transformations`), accessible mobile drawer (`Escape` + selection close), and pending `Log In` / `Design My Room` actions.
+1. `Navbar` (`web/src/components/layout/navbar.tsx`) — sticky header, section anchor links (`#home`, `#explore-styles`, `#how-it-works`, `#furniture`, `#transformations`), accessible mobile drawer (`Escape` + selection close), live `Log In` link (`/login`), and pending `Design My Room` CTA (`/studio`).
 2. `HeroSection` (`#home`) — 45/55 editorial intro with interactive `BeforeAfterSlider` (pointer, touch, and `role="slider"` keyboard support).
 3. `InteriorStylesSection` (`#explore-styles`) — 6 curated Indian and international `StyleCard` previews with `"Explore All Styles"` pending CTA.
 4. `HowItWorksSection` (`#how-it-works`) — 3 illustrative non-interactive workflow previews (`RoomUploadPreview`, `StyleSelectionPreview`, `RoomTransformationPreview`) and `"Start Designing"` pending CTA.
@@ -17,7 +17,9 @@
 9. `Footer` (`web/src/components/layout/footer.tsx`) — brand summary, active Explore section anchors, and clearly labeled pending Company, Legal, and Social items.
 
 ### Pending Routes, Temporary Content & Launch Requirements
-- **Pending routes:** `/studio` (`Design My Room` / `Start Designing`), `/login` (`Log In`), `/styles/*`, `/transformations/*`, `/furniture/*`, `/about`, `/contact`, `/faq`, `/privacy`, `/terms`.
+- **Implemented authentication UI routes (`noindex`):** `/login`, `/signup`, `/forgot-password`, and `/reset-password` inside `web/src/app/(auth)/` with reusable UI/validation components under `web/src/components/auth/` and `web/src/lib/validation/auth.ts`. All form submissions remain UI-only until Supabase Auth integration.
+- **Pending routes:** `/studio` (`Design My Room` / `Start Designing`), `/dashboard` (future workspace), `/styles/*`, `/transformations/*`, `/furniture/*`, `/about`, `/contact`, `/faq`, `/privacy`, `/terms`.
+- **Authentication & legal blockers:** Live Supabase Auth (`signInWithPassword`, `signUp`, `resetPasswordForEmail`, `updateUser`), session-refresh middleware, password recovery token verification, optional Google OAuth (`Continue with Google` omitted pending approval & official Google brand assets), and `/privacy` + `/terms` legal policy pages are required before live launch.
 - **Illustrative & temporary elements:** Product items, INR prices (`₹32,999`, `₹8,499`, `₹4,299`), and `RuumivoWordmark` are temporary demonstration assets; no verified retail inventory, user accounts, or legal policies exist yet.
 - **Image assets:** Local `4:3` and `1:1` JPEGs under `web/public/images/` were generated via the project's image-generation workflow and served via Next.js `<Image>` optimization (awaiting final Google Stitch / brand photography and approved logo/favicon assets).
 - **Production launch requirements:** Approved domain (`metadataBase`, canonical URLs, `sitemap.xml`, `robots.txt`, `ALLOW_INDEXING=true`), approved favicon/logo asset, Supabase Auth + RLS, FastAPI AI pipeline, and legal pages.
@@ -53,8 +55,13 @@
 ├── docs/
 │   ├── PRODUCT_SPEC.md     # Product vision, user journey, theme system, and MVP scope
 │   ├── ARCHITECTURE.md     # Proposed architecture, AI pipeline, privacy, and open decisions
+│   ├── DATABASE_SCHEMA.md  # Initial PostgreSQL schema, ERD, RLS matrix, and migration workflow
 │   ├── ROADMAP.md          # Sequential phases, dependencies, and testing checkpoints
 │   └── DESIGN_SYSTEM.md    # Visual identity, palette, typography, and WCAG 2.2 AA rules
+├── supabase/               # Version-controlled PostgreSQL schema, RLS, seed, and verification SQL
+│   ├── migrations/         # Ordered forward-only DDL & RLS/grant migrations
+│   ├── tests/              # Transactional RLS & constraint verification SQL script
+│   └── seed.sql            # Deterministic development seed data for interior_styles
 └── web/                    # Next.js App Router frontend (TypeScript strict, Tailwind CSS v4)
     ├── .env.example        # Public Supabase environment variable placeholders
     ├── public/images/      # Local hero, styles, transformations, furniture, and CTA imagery
@@ -71,6 +78,7 @@
 - [AGENTS.md](./AGENTS.md) — Engineering standards, security rules, and AI-agent workflow
 - [docs/PRODUCT_SPEC.md](./docs/PRODUCT_SPEC.md) — Product vision, user journey, Indian & international theme system, and MVP scope
 - [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Proposed architecture, AI pipeline, storage/privacy, background jobs, and open decisions
+- [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Initial PostgreSQL schema, ERD, foreign key behavior, RLS policy matrix, and migration instructions
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — Sequential phases, dependencies, MVP priorities, and testing checkpoints
 - [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — Visual identity, color palette, typography, components, and accessibility rules
 
@@ -90,4 +98,4 @@ npm run build                # Production build
 - **Browser client (`web/src/lib/supabase/client.ts`):** `createSupabaseBrowserClient()` wraps `createBrowserClient<Database>` for Client Components using only public/publishable keys and RLS-scoped access.
 - **Server client (`web/src/lib/supabase/server.ts`):** Async `createSupabaseServerClient()` wraps `createServerClient<Database>` with Next.js `cookies()` for Server Components, Server Actions, and Route Handlers.
 - **Environment validation (`web/src/lib/supabase/env.ts`):** `isSupabaseConfigured()` and `getSupabaseEnv()` validate `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` lazily so the static landing page runs even without `.env.local`. Never commit `.env.local` or place secret/service-role keys in `NEXT_PUBLIC_*` variables.
-- **Pending:** Live Supabase project connection, authentication pages/middleware, database schema/RLS migrations, storage buckets, FastAPI (`api/`), and background workers.
+- **Pending:** Live Supabase project connection, applying `supabase/migrations/` and `supabase/seed.sql`, regenerating `web/src/types/database.ts`, authentication pages/middleware, storage buckets, FastAPI (`api/`), and background workers. See [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) for migration and type-generation commands.
