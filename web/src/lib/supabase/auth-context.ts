@@ -1,14 +1,25 @@
+import { cache } from "react";
 import type { JwtPayload, User } from "@supabase/auth-js";
+import { isAuthRetryableFetchError } from "@supabase/auth-js";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface VerifiedProfileSummary {
   readonly id: string;
   readonly fullName: string | null;
+  readonly preferredCurrency: string;
+  readonly preferredLocale: string;
 }
+
+export type AuthVerificationStatus =
+  | "unconfigured"
+  | "authenticated"
+  | "unauthenticated"
+  | "service_unavailable";
 
 export interface VerifiedAuthContext {
   readonly configured: boolean;
+  readonly status: AuthVerificationStatus;
   readonly user: User | null;
   readonly profile: VerifiedProfileSummary | null;
   readonly hasRecoverySession: boolean;
@@ -30,73 +41,102 @@ export function hasRecoveryAmr(amr: JwtPayload["amr"]): boolean {
 }
 
 /**
- * Resolves verified server-side user identity, JWT recovery AMR status, and RLS-scoped profile summary.
- * Returns cleanly when Supabase env vars are not yet configured so public pages remain operational.
+ * Request-scoped (React `cache`) server identity resolver calling Supabase Auth (`getUser` + `getClaims`)
+ * and reading only RLS-authorized profile fields. Never cached across HTTP requests or users.
  */
-export async function getVerifiedAuthContext(): Promise<VerifiedAuthContext> {
-  if (!isSupabaseConfigured()) {
-    return {
-      configured: false,
-      user: null,
-      profile: null,
-      hasRecoverySession: false,
-    };
-  }
-
-  try {
-    const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
-
-    if (userError || !user) {
+export const getVerifiedAuthContext = cache(
+  async (): Promise<VerifiedAuthContext> => {
+    if (!isSupabaseConfigured()) {
       return {
-        configured: true,
+        configured: false,
+        status: "unconfigured",
         user: null,
         profile: null,
         hasRecoverySession: false,
       };
     }
 
-    const { data: claimsData } = await supabase.auth.getClaims();
-    const hasRecoverySession = hasRecoveryAmr(claimsData?.claims?.amr);
+    try {
+      const supabase = await createSupabaseServerClient();
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
 
-    // Fetch minimal profile fields via RLS; gracefully tolerate missing migrations on fresh setups.
-    const { data: profileRow, error: profileError } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .eq("id", user.id)
-      .maybeSingle();
+      if (userError) {
+        if (isAuthRetryableFetchError(userError)) {
+          return {
+            configured: true,
+            status: "service_unavailable",
+            user: null,
+            profile: null,
+            hasRecoverySession: false,
+          };
+        }
 
-    const profile: VerifiedProfileSummary | null =
-      !profileError && profileRow
-        ? {
-            id: profileRow.id,
-            fullName: profileRow.full_name,
-          }
-        : null;
+        return {
+          configured: true,
+          status: "unauthenticated",
+          user: null,
+          profile: null,
+          hasRecoverySession: false,
+        };
+      }
 
-    return {
-      configured: true,
-      user,
-      profile,
-      hasRecoverySession,
-    };
-  } catch {
-    return {
-      configured: true,
-      user: null,
-      profile: null,
-      hasRecoverySession: false,
-    };
-  }
-}
+      if (!user) {
+        return {
+          configured: true,
+          status: "unauthenticated",
+          user: null,
+          profile: null,
+          hasRecoverySession: false,
+        };
+      }
+
+      const { data: claimsData } = await supabase.auth.getClaims();
+      const hasRecoverySession = hasRecoveryAmr(claimsData?.claims?.amr);
+
+      const { data: profileRow, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, full_name, preferred_currency, preferred_locale")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const profile: VerifiedProfileSummary | null =
+        !profileError && profileRow
+          ? {
+              id: profileRow.id,
+              fullName: profileRow.full_name,
+              preferredCurrency: profileRow.preferred_currency,
+              preferredLocale: profileRow.preferred_locale,
+            }
+          : null;
+
+      return {
+        configured: true,
+        status: "authenticated",
+        user,
+        profile,
+        hasRecoverySession,
+      };
+    } catch {
+      return {
+        configured: true,
+        status: "service_unavailable",
+        user: null,
+        profile: null,
+        hasRecoverySession: false,
+      };
+    }
+  },
+);
 
 /**
- * Derives a compact non-sensitive display label for the authenticated Navbar UI.
+ * Derives a compact non-sensitive display label for authenticated navigation chrome.
  */
-export function getNavbarDisplayLabel(context: VerifiedAuthContext): string | null {
+export function getNavbarDisplayLabel(
+  context: VerifiedAuthContext,
+): string | null {
   if (!context.user) {
     return null;
   }
