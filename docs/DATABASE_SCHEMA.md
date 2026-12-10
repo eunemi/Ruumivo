@@ -1,0 +1,224 @@
+# Ruumivo — PostgreSQL Database Schema & Security Architecture
+
+> **Status:** **SQL Migration Files Prepared (`supabase/migrations/` & `supabase/seed.sql`) — Execution Pending.**
+> Database migrations, live RLS verification, and automated TypeScript type generation (`web/src/types/database.ts`) have **not** been applied yet because neither the Supabase CLI nor an authorized local/development PostgreSQL instance is configured in this workspace. Do not treat database functionality as live until migrations are applied and verified.
+
+---
+
+## 1. Entity Relationship Diagram
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "1:1 (CASCADE)"
+  AUTH_USERS ||--o{ PROJECTS : "1:N (CASCADE)"
+  PROJECTS ||--o{ ROOMS : "1:N (CASCADE)"
+  INTERIOR_STYLES ||--o{ ROOMS : "0..N optional (RESTRICT)"
+
+  AUTH_USERS {
+    uuid id PK
+  }
+
+  PROFILES {
+    uuid id PK,FK
+    text full_name
+    text avatar_path
+    text preferred_currency
+    text preferred_locale
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  INTERIOR_STYLES {
+    uuid id PK
+    text slug UK
+    text name
+    text description
+    text category
+    text image_path
+    boolean is_active
+    integer sort_order
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  PROJECTS {
+    uuid id PK
+    uuid user_id FK
+    text title
+    text description
+    text status
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  ROOMS {
+    uuid id PK
+    uuid project_id FK
+    text name
+    text room_type
+    text original_image_path
+    uuid preferred_style_id FK
+    numeric budget_min
+    numeric budget_max
+    text currency
+    text design_notes
+    timestamptz created_at
+    timestamptz updated_at
+  }
+```
+
+---
+
+## 2. Implemented Schema Tables (`supabase/migrations/20261210000100_initial_schema.sql`)
+
+### 2.1 `public.profiles` (1:1 with `auth.users`)
+Stores minimal user application preferences without duplicating Supabase Auth credentials, password hashes, or email addresses.
+
+| Column | Type | Nullable | Default | Constraints / Notes |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | No | — | `PRIMARY KEY`, `REFERENCES auth.users(id) ON DELETE CASCADE` |
+| `full_name` | `TEXT` | Yes | `NULL` | Trimmed non-empty, length `1..120` when non-null |
+| `avatar_path` | `TEXT` | Yes | `NULL` | Relative storage object key (`1..512` chars, no `..`, no leading `/`, no `http(s)://`) |
+| `preferred_currency` | `TEXT` | No | `'INR'` | `IN ('INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD')` |
+| `preferred_locale` | `TEXT` | No | `'en-IN'` | Matches `^[a-z]{2}(-[A-Z]{2})?$`, length `2..10` |
+| `created_at` | `TIMESTAMPTZ` | No | `pg_catalog.now()` | Server timestamp |
+| `updated_at` | `TIMESTAMPTZ` | No | `pg_catalog.now()` | Maintained by `trg_profiles_set_updated_at` |
+
+- **Signup Trigger (`public.handle_new_user()`):** Executes `AFTER INSERT ON auth.users` with `SECURITY DEFINER`, `SET search_path = ''`, and fully qualified references. Extracts and trims/truncates `raw_user_meta_data ->> 'full_name'` to `120` characters (`NULL` if blank) using `ON CONFLICT (id) DO NOTHING` so unusual signup metadata never blocks account registration, and never reads or grants administrative roles from metadata.
+
+### 2.2 `public.interior_styles`
+Catalog of supported Indian, International, and Aesthetic design themes.
+
+| Column | Type | Nullable | Default | Constraints / Notes |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | No | `gen_random_uuid()` | `PRIMARY KEY` |
+| `slug` | `TEXT` | No | — | `UNIQUE`, kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`), `2..80` chars |
+| `name` | `TEXT` | No | — | Trimmed `2..80` chars |
+| `description` | `TEXT` | No | — | Trimmed `10..500` chars |
+| `category` | `TEXT` | No | — | `CHECK (category IN ('Indian', 'International', 'Aesthetic'))` (preferred over `ENUM` for low-friction future category expansion) |
+| `image_path` | `TEXT` | Yes | `NULL` | Relative asset/object key (`1..512` chars, no `..`, no leading `/`, no `http(s)://`) |
+| `is_active` | `BOOLEAN` | No | `true` | Soft visibility switch (`false` retires styles without breaking historical rooms) |
+| `sort_order` | `INTEGER` | No | `0` | `>= 0` |
+| `created_at` | `TIMESTAMPTZ` | No | `pg_catalog.now()` | Server timestamp |
+| `updated_at` | `TIMESTAMPTZ` | No | `pg_catalog.now()` | Maintained by `trg_interior_styles_set_updated_at` |
+
+### 2.3 `public.projects` (1:N from `auth.users`)
+Top-level container owned by one user capable of organizing multiple rooms.
+
+| Column | Type | Nullable | Default | Constraints / Notes |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | No | `gen_random_uuid()` | `PRIMARY KEY` |
+| `user_id` | `UUID` | No | — | `REFERENCES auth.users(id) ON DELETE CASCADE` |
+| `title` | `TEXT` | No | — | Trimmed `1..120` chars |
+| `description` | `TEXT` | Yes | `NULL` | Length `<= 2000` chars |
+| `status` | `TEXT` | No | `'draft'` | `CHECK (status IN ('draft', 'active', 'archived'))` |
+| `created_at` | `TIMESTAMPTZ` | No | `pg_catalog.now()` | Server timestamp |
+| `updated_at` | `TIMESTAMPTZ` | No | `pg_catalog.now()` | Maintained by `trg_projects_set_updated_at` |
+
+### 2.4 `public.rooms` (1:N from `public.projects`)
+Individual space belonging to a project with optional target budget, style preference, and private photo object key.
+
+| Column | Type | Nullable | Default | Constraints / Notes |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | No | `gen_random_uuid()` | `PRIMARY KEY` |
+| `project_id` | `UUID` | No | — | `REFERENCES public.projects(id) ON DELETE CASCADE` |
+| `name` | `TEXT` | No | — | Trimmed `1..120` chars |
+| `room_type` | `TEXT` | No | — | `IN ('living_room', 'bedroom', 'kitchen', 'dining_room', 'home_office', 'bathroom', 'balcony', 'other')` |
+| `original_image_path` | `TEXT` | Yes | `NULL` | Private storage object key inside `room-uploads` (`1..512` chars, no `..`, no leading `/`, no `http(s)://`) |
+| `preferred_style_id` | `UUID` | Yes | `NULL` | `REFERENCES public.interior_styles(id) ON DELETE RESTRICT` |
+| `budget_min` | `NUMERIC(12, 2)` | Yes | `NULL` | `>= 0` |
+| `budget_max` | `NUMERIC(12, 2)` | Yes | `NULL` | `>= 0`, and `budget_max >= budget_min` when both set |
+| `currency` | `TEXT` | No | `'INR'` | `IN ('INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD')` |
+| `design_notes` | `TEXT` | Yes | `NULL` | Length `<= 2000` chars |
+| `created_at` | `TIMESTAMPTZ` | No | `pg_catalog.now()` | Server timestamp |
+| `updated_at` | `TIMESTAMPTZ` | No | `pg_catalog.now()` | Maintained by `trg_rooms_set_updated_at` |
+
+---
+
+## 3. Foreign Key & Lifecycle Consequences
+
+| Relationship | `ON DELETE` Rule | Operational & Storage Impact |
+| --- | --- | --- |
+| `auth.users(id) -> public.profiles(id)` | `CASCADE` | Account deletion removes the profile row immediately. |
+| `auth.users(id) -> public.projects(user_id)` | `CASCADE` | Account deletion removes all user projects (and transitively `rooms`). |
+| `public.projects(id) -> public.rooms(project_id)` | `CASCADE` | Hard-deleting a project removes child room rows. Users should prefer `status = 'archived'` unless permanent deletion is intended. |
+| `public.interior_styles(id) -> public.rooms(preferred_style_id)` | `RESTRICT` | Prevents accidentally deleting styles still referenced by rooms. Operators should retire styles via `is_active = false`. |
+
+> **Important Storage Boundary:** Deleting `profiles`, `projects`, or `rooms` rows in PostgreSQL does **not** automatically delete binary objects stored in Supabase Storage (`profile-avatars`, `room-uploads`, `redesign-outputs`). Trusted FastAPI/worker cleanup routines must purge associated storage objects before or immediately following database deletion.
+
+---
+
+## 4. Indexing Strategy
+
+- `profiles_pkey` (`id`) — supports 1:1 user lookup and `(SELECT auth.uid()) = id` RLS checks.
+- `interior_styles_slug_key` (`slug`) — unique route/API lookup.
+- `idx_interior_styles_active_category_sort` (`category, sort_order, name WHERE is_active = true`) — partial composite index serving active public catalog queries.
+- `idx_projects_user_id_updated_at` (`user_id, updated_at DESC`) — covers user dashboard listings sorted by recent edits and RLS user scoping.
+- `idx_projects_user_id_status` (`user_id, status`) — covers filtered `draft` / `active` / `archived` queries per user.
+- `idx_rooms_project_id_created_at` (`project_id, created_at`) — covers per-project room lists, project cascades, and `EXISTS` RLS joins.
+- `idx_rooms_preferred_style_id` (`preferred_style_id WHERE preferred_style_id IS NOT NULL`) — supports `ON DELETE RESTRICT` integrity checks and future style analytics.
+
+---
+
+## 5. Row Level Security (RLS) & Grant Matrix
+
+Migration `supabase/migrations/20261210000200_rls_and_grants.sql` enables RLS on all four tables, revokes default `PUBLIC`/`anon`/`authenticated` grants, and applies explicit table + column privileges:
+
+| Table | `anon` | `authenticated` | Ownership / Visibility Rule | Server / Trusted Admin (`service_role`) |
+| --- | --- | --- | --- | --- |
+| `public.profiles` | None | `SELECT`, `UPDATE (full_name, avatar_path, preferred_currency, preferred_locale)` | `(SELECT auth.uid()) = id`; `id` & `created_at` immutable | Bypasses RLS only inside trusted server/backend processes |
+| `public.interior_styles` | `SELECT` | `SELECT` | `is_active = true` only; inactive rows hidden | Managed via migrations or trusted admin backend |
+| `public.projects` | None | `SELECT`, `INSERT`, `UPDATE (title, description, status)`, `DELETE` | `(SELECT auth.uid()) = user_id`; `user_id` immutable on update | Trusted backend operations |
+| `public.rooms` | None | `SELECT`, `INSERT`, `UPDATE (project_id, name, room_type, original_image_path, preferred_style_id, budget_min, budget_max, currency, design_notes)`, `DELETE` | `EXISTS (SELECT 1 FROM public.projects p WHERE p.id = rooms.project_id AND p.user_id = (SELECT auth.uid()))` in both `USING` and `WITH CHECK` | Trusted backend operations |
+
+---
+
+## 6. Migrations, Development Seed, Verification & Type Generation
+
+### 6.1 Migration & Seed Layout
+- `supabase/migrations/20261210000100_initial_schema.sql` — tables, constraints, indexes, triggers, `handle_new_user()`.
+- `supabase/migrations/20261210000200_rls_and_grants.sql` — RLS enablement, privilege revocations/grants, and ownership policies.
+- `supabase/seed.sql` — idempotent (`ON CONFLICT (slug) DO NOTHING`) development seed data for 24 `interior_styles` across `Indian` (7), `International` (10), and `Aesthetic` (7), with `image_path = NULL` until storage buckets and brand imagery are provisioned.
+- `supabase/tests/rls_verification.sql` — transactional verification script (rolls back cleanly via `ROLLBACK`) checking `anon`, User A, User B cross-tenant isolation, ownership immutability, budget checks, and FK integrity.
+
+### 6.2 Execution Commands (Requires Authorized Supabase CLI + Local/Dev DB)
+1. **Install/verify Supabase CLI (requires owner approval before installation)** and start local Supabase stack (`supabase start`).
+2. **Apply migrations and development seed data locally:**
+   ```bash
+   supabase db reset
+   ```
+   *(Applies `supabase/migrations/*.sql` in lexical order and executes `supabase/seed.sql` in local development only. Production pushes via `supabase db push` apply `supabase/migrations/` without overwriting production with dev seed data.)*
+3. **Run RLS & constraint verification inside a clean rollback transaction:**
+   ```bash
+   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_verification.sql
+   ```
+4. **Regenerate TypeScript database types (`web/src/types/database.ts`):**
+   ```bash
+   # Against local Supabase instance:
+   supabase gen types typescript --local > web/src/types/database.ts
+
+   # Or against linked remote dev project:
+   supabase gen types typescript --project-id <project-ref> > web/src/types/database.ts
+   ```
+5. **Rollback / Recovery Considerations:**
+   - Migrations follow a forward-only model. If an unapplied/dev migration needs adjustment before production push, edit and re-run `supabase db reset` locally.
+   - After a migration reaches staging or production, create a new compensating forward migration (e.g., `ALTER TABLE ... DROP CONSTRAINT ...`) rather than rewriting committed migration history, and take a logical snapshot (`pg_dump`) before any schema alteration affecting existing rows.
+
+---
+
+## 7. Future Schema Expansion *(Planned — Not Implemented)*
+
+The following entities belong to later phases (AI Redesign Engine, Furniture Catalog, Project Boards, Commerce/Audit) and are intentionally **omitted** from the initial migration:
+
+- **AI Studio & Concepts:** `ai_design_generation_jobs` (`redesign_jobs`), `generated_room_designs` (`redesigns`), `design_variations`, `color_palettes`
+- **Furniture Discovery & Catalog:** `furniture_products` (`products`), `product_categories`, `retailers`, `product_recommendations`, `design_to_product_mappings`
+- **Shopping, Budgeting & Saved Items:** `wishlists`, `shopping_lists`, `shopping_list_items`, `budget_estimates` (`board_items`)
+- **Operations & Future AR/Billing:** `administrative_audit_logs`, `subscription_and_credit_records`, `3d_model_assets`
+
+---
+
+## 8. Known Limitations
+
+- **Pending Execution:** Migrations, `seed.sql`, and `rls_verification.sql` have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
+- **Placeholder Types:** [web/src/types/database.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/types/database.ts) currently remains a strict placeholder until `supabase gen types typescript` runs against an applied schema.
+- **No Storage Buckets Yet:** `avatar_path` and `original_image_path` store relative path keys only; private Supabase Storage buckets and Storage object RLS policies are deferred to the room photo upload milestone.
