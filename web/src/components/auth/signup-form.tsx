@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { AuthDivider } from "@/components/auth/auth-divider";
 import { AuthForm } from "@/components/auth/auth-form";
 import { FormError } from "@/components/auth/form-error";
@@ -9,12 +9,17 @@ import { FormStatus } from "@/components/auth/form-status";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { Button, Input } from "@/components/ui";
+import { signUpAction, type SignupActionState } from "@/lib/auth/actions";
 import {
   validateConfirmPassword,
   validateEmail,
   validateFullName,
   validateNewPassword,
 } from "@/lib/validation/auth";
+
+export interface SignupFormProps {
+  readonly isConfigured?: boolean;
+}
 
 interface SignupErrors {
   readonly fullName?: string;
@@ -23,46 +28,76 @@ interface SignupErrors {
   readonly confirmPassword?: string;
 }
 
+const INITIAL_SIGNUP_STATE: SignupActionState = {
+  status: "idle",
+};
+
 /**
- * Client-side interactive signup form (UI + validation foundation only).
- * Live Supabase account creation and legal policy consent links remain deferred.
+ * Interactive signup form wired to Supabase SSR account creation.
  */
-export function SignupForm() {
+export function SignupForm({ isConfigured = false }: SignupFormProps) {
+  const [serverState, formAction, isPending] = useActionState(
+    signUpAction,
+    INITIAL_SIGNUP_STATE,
+  );
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [errors, setErrors] = useState<SignupErrors>({});
-  const [formError, setFormError] = useState<string | undefined>(undefined);
-  const [pendingNotice, setPendingNotice] = useState<string | undefined>(
+  const [clientErrors, setClientErrors] = useState<SignupErrors>({});
+  const [clientFormError, setClientFormError] = useState<string | undefined>(
     undefined,
   );
-  const [isSubmitting] = useState(false);
+  const [dismissServerFeedback, setDismissServerFeedback] = useState(false);
+
+  const serverFieldErrors = dismissServerFeedback
+    ? undefined
+    : serverState.fieldErrors;
+
+  const activeErrors: SignupErrors = {
+    fullName: clientErrors.fullName ?? serverFieldErrors?.fullName,
+    email: clientErrors.email ?? serverFieldErrors?.email,
+    password: clientErrors.password ?? serverFieldErrors?.password,
+    confirmPassword:
+      clientErrors.confirmPassword ?? serverFieldErrors?.confirmPassword,
+  };
+
+  const activeFormError =
+    clientFormError ??
+    (dismissServerFeedback ? undefined : serverState.formError);
+
+  const showConfirmationBanner =
+    !dismissServerFeedback &&
+    serverState.status === "confirmation_required" &&
+    Boolean(serverState.message);
 
   const handleFullNameChange = (value: string) => {
     setFullName(value);
-    setPendingNotice(undefined);
-    setFormError(undefined);
-    if (errors.fullName) {
-      setErrors((prev) => ({ ...prev, fullName: validateFullName(value) }));
+    setClientFormError(undefined);
+    setDismissServerFeedback(true);
+    if (clientErrors.fullName) {
+      setClientErrors((prev) => ({
+        ...prev,
+        fullName: validateFullName(value),
+      }));
     }
   };
 
   const handleEmailChange = (value: string) => {
     setEmail(value);
-    setPendingNotice(undefined);
-    setFormError(undefined);
-    if (errors.email) {
-      setErrors((prev) => ({ ...prev, email: validateEmail(value) }));
+    setClientFormError(undefined);
+    setDismissServerFeedback(true);
+    if (clientErrors.email) {
+      setClientErrors((prev) => ({ ...prev, email: validateEmail(value) }));
     }
   };
 
   const handlePasswordChange = (value: string) => {
     setPassword(value);
-    setPendingNotice(undefined);
-    setFormError(undefined);
-    if (errors.password || errors.confirmPassword) {
-      setErrors((prev) => ({
+    setClientFormError(undefined);
+    setDismissServerFeedback(true);
+    if (clientErrors.password || clientErrors.confirmPassword) {
+      setClientErrors((prev) => ({
         ...prev,
         password: prev.password ? validateNewPassword(value) : undefined,
         confirmPassword: prev.confirmPassword
@@ -74,10 +109,10 @@ export function SignupForm() {
 
   const handleConfirmPasswordChange = (value: string) => {
     setConfirmPassword(value);
-    setPendingNotice(undefined);
-    setFormError(undefined);
-    if (errors.confirmPassword) {
-      setErrors((prev) => ({
+    setClientFormError(undefined);
+    setDismissServerFeedback(true);
+    if (clientErrors.confirmPassword) {
+      setClientErrors((prev) => ({
         ...prev,
         confirmPassword: validateConfirmPassword(password, value),
       }));
@@ -85,8 +120,6 @@ export function SignupForm() {
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
     const nextErrors: SignupErrors = {
       fullName: validateFullName(fullName),
       email: validateEmail(email),
@@ -94,7 +127,7 @@ export function SignupForm() {
       confirmPassword: validateConfirmPassword(password, confirmPassword),
     };
 
-    setErrors(nextErrors);
+    setClientErrors(nextErrors);
 
     if (
       nextErrors.fullName ||
@@ -102,15 +135,14 @@ export function SignupForm() {
       nextErrors.password ||
       nextErrors.confirmPassword
     ) {
-      setPendingNotice(undefined);
-      setFormError("Please fix the highlighted fields before continuing.");
+      event.preventDefault();
+      setDismissServerFeedback(true);
+      setClientFormError("Please fix the highlighted fields before continuing.");
       return;
     }
 
-    setFormError(undefined);
-    setPendingNotice(
-      "Validation passed. Live registration with Supabase Auth is pending integration — no account was created.",
-    );
+    setClientFormError(undefined);
+    setDismissServerFeedback(false);
   };
 
   return (
@@ -118,16 +150,22 @@ export function SignupForm() {
       eyebrow="GET STARTED"
       title="Create Your Dream Space."
       description="Join Ruumivo and discover a new way to imagine your home."
-      errorBanner={<FormError message={formError} />}
       statusBanner={
-        pendingNotice ? (
+        showConfirmationBanner && serverState.message ? (
           <FormStatus
-            tone="pending"
-            title="Registration Integration Pending"
-            message={pendingNotice}
+            tone="info"
+            title="Check Your Email to Confirm"
+            message={serverState.message}
+          />
+        ) : !isConfigured ? (
+          <FormStatus
+            tone="warning"
+            title="Supabase Setup Required"
+            message="Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in web/.env.local to register accounts."
           />
         ) : null
       }
+      errorBanner={<FormError message={activeFormError} />}
       footer={
         <div className="space-y-4">
           <AuthDivider label="Existing member?" />
@@ -142,6 +180,7 @@ export function SignupForm() {
           </p>
         </div>
       }
+      action={formAction}
       onSubmit={handleSubmit}
     >
       <Input
@@ -151,10 +190,10 @@ export function SignupForm() {
         placeholder="Ananya Sharma"
         autoComplete="name"
         required
-        disabled={isSubmitting}
+        disabled={isPending}
         value={fullName}
         onChange={(event) => handleFullNameChange(event.target.value)}
-        error={errors.fullName}
+        error={activeErrors.fullName}
       />
 
       <Input
@@ -165,10 +204,10 @@ export function SignupForm() {
         autoComplete="email"
         inputMode="email"
         required
-        disabled={isSubmitting}
+        disabled={isPending}
         value={email}
         onChange={(event) => handleEmailChange(event.target.value)}
-        error={errors.email}
+        error={activeErrors.email}
       />
 
       <PasswordInput
@@ -177,10 +216,10 @@ export function SignupForm() {
         placeholder="Create a password"
         autoComplete="new-password"
         required
-        disabled={isSubmitting}
+        disabled={isPending}
         value={password}
         onChange={(event) => handlePasswordChange(event.target.value)}
-        error={errors.password}
+        error={activeErrors.password}
       />
 
       <PasswordInput
@@ -189,10 +228,10 @@ export function SignupForm() {
         placeholder="Re-enter your password"
         autoComplete="new-password"
         required
-        disabled={isSubmitting}
+        disabled={isPending}
         value={confirmPassword}
         onChange={(event) => handleConfirmPasswordChange(event.target.value)}
-        error={errors.confirmPassword}
+        error={activeErrors.confirmPassword}
       />
 
       <PasswordRequirements
@@ -204,8 +243,8 @@ export function SignupForm() {
       <div className="rounded-xl border border-border bg-secondary/45 px-3.5 py-3">
         <p className="type-caption text-muted-foreground">
           Terms of Service and Privacy Policy consent will be required before
-          live account registration opens. Legal pages ({"/terms"} and{" "}
-          {"/privacy"}) are currently pending public-launch review.
+          public launch. Legal pages ({"/terms"} and {"/privacy"}) are currently
+          pending review.
         </p>
       </div>
 
@@ -214,9 +253,9 @@ export function SignupForm() {
         variant="primary"
         size="lg"
         fullWidth
-        disabled={isSubmitting}
+        disabled={isPending}
       >
-        {isSubmitting ? "Creating Account..." : "Create Account"}
+        {isPending ? "Creating Account..." : "Create Account"}
       </Button>
     </AuthForm>
   );
