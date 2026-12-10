@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/auth-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { DEFAULT_AUTHENTICATED_ROUTE } from "@/config/routes";
 import { hasRecoveryAmr } from "@/lib/supabase/auth-context";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getAuthOrigin, sanitizeInternalRedirect } from "@/lib/supabase/redirects";
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const code = searchParams.get("code");
   const nextPath = sanitizeInternalRedirect(
     searchParams.get("next"),
-    "/?auth=verified",
+    `${DEFAULT_AUTHENTICATED_ROUTE}?auth=verified`,
   );
 
   const isRecoveryTarget =
