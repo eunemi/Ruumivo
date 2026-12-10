@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { LogoutButton } from "@/components/auth/logout-button";
 import { RuumivoWordmark } from "@/components/brand/ruumivo-wordmark";
 import { Button, buttonVariants, Container } from "@/components/ui";
 import {
@@ -12,11 +13,19 @@ import {
 } from "@/config/navigation";
 import { cn } from "@/lib/cn";
 
+export interface NavbarUserSummary {
+  readonly displayName: string;
+}
+
+export interface NavbarProps {
+  readonly user?: NavbarUserSummary | null;
+}
+
 /**
  * Sticky responsive site navigation bar for Ruumivo.
  * Unimplemented destinations remain keyboard-focusable pending controls rather than broken links.
  */
-export function Navbar() {
+export function Navbar({ user = null }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -102,7 +111,18 @@ export function Navbar() {
           </nav>
 
           <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-3">
-            {LOGIN_ACTION.href && LOGIN_ACTION.status === "ready" ? (
+            {user ? (
+              <>
+                <span
+                  aria-label={`Signed in as ${user.displayName}`}
+                  className="max-w-[160px] truncate rounded-full border border-border bg-secondary px-3 py-1 font-sans text-xs font-medium text-foreground"
+                  title={user.displayName}
+                >
+                  {user.displayName}
+                </span>
+                <LogoutButton variant="ghost" size="sm" />
+              </>
+            ) : LOGIN_ACTION.href && LOGIN_ACTION.status === "ready" ? (
               <Link
                 href={LOGIN_ACTION.href}
                 className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -193,8 +213,21 @@ export function Navbar() {
               {PRIMARY_NAV_ITEMS.map((item) => renderNavItem(item, "mobile"))}
             </nav>
 
-            <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-4 sm:flex-row">
-              {LOGIN_ACTION.href && LOGIN_ACTION.status === "ready" ? (
+            <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-4 sm:flex-row sm:items-center">
+              {user ? (
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="type-body-sm font-medium text-foreground">
+                    Signed in as{" "}
+                    <span className="font-semibold">{user.displayName}</span>
+                  </p>
+                  <LogoutButton
+                    variant="outline"
+                    size="md"
+                    fullWidth
+                    onSubmitted={closeMobileMenu}
+                  />
+                </div>
+              ) : LOGIN_ACTION.href && LOGIN_ACTION.status === "ready" ? (
                 <Link
                   href={LOGIN_ACTION.href}
                   onClick={closeMobileMenu}
