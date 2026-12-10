@@ -221,16 +221,16 @@ export function ResetPasswordForm({
         effectiveStatus === "success" ? (
           <div className="flex flex-wrap items-center justify-between gap-2 type-body-sm text-muted-foreground">
             <Link
+              href="/dashboard"
+              className="font-medium text-primary underline decoration-border-strong underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Continue to Dashboard
+            </Link>
+            <Link
               href="/"
               className="font-medium text-primary underline decoration-border-strong underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Continue to Home
-            </Link>
-            <Link
-              href="/login"
-              className="font-medium text-primary underline decoration-border-strong underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              Go to Sign In
+              Back to Home
             </Link>
           </div>
         ) : (
