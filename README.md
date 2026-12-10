@@ -79,6 +79,7 @@
 - [AGENTS.md](./AGENTS.md) — Engineering standards, security rules, and AI-agent workflow
 - [docs/PRODUCT_SPEC.md](./docs/PRODUCT_SPEC.md) — Product vision, user journey, Indian & international theme system, and MVP scope
 - [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Proposed architecture, AI pipeline, storage/privacy, background jobs, and open decisions
+- [docs/AUTHENTICATION.md](./docs/AUTHENTICATION.md) — Supabase SSR auth flows, proxy cookie refresh, recovery verification, and dashboard settings
 - [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Initial PostgreSQL schema, ERD, foreign key behavior, RLS policy matrix, and migration instructions
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — Sequential phases, dependencies, MVP priorities, and testing checkpoints
 - [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — Visual identity, color palette, typography, components, and accessibility rules
