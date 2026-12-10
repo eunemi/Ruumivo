@@ -18,7 +18,7 @@ Development follows an **incremental, feature-by-feature** strategy. Each phase 
   - All documentation files are consistent with one another.
   - Unresolved architectural decisions are explicitly documented for review.
 
-## Phase 1: Web Scaffold, Design System & Authentication *(In Progress — Auth SSR Integration & Initial Schema Code Ready; Live DB/Auth Execution Pending)*
+## Phase 1: Web Scaffold, Design System & Authentication *(In Progress — Auth, Protected Route Architecture & Schema Code Ready; Live DB/Auth Execution Pending)*
 - **Goal:** Initialize the Next.js web app, design tokens, initial PostgreSQL/RLS migrations, and Supabase Auth.
 - **Dependencies:** Phase 0 + resolution of repo layout and hosting/dev-environment decisions.
 - **Deliverables:**
