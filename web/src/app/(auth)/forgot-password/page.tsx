@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Forgot Password — Ruumivo",
@@ -11,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function ForgotPasswordPage() {
-  return <ForgotPasswordForm />;
+  return <ForgotPasswordForm isConfigured={isSupabaseConfigured()} />;
 }
