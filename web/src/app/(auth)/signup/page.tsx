@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignupForm } from "@/components/auth/signup-form";
+import { DEFAULT_AUTHENTICATED_ROUTE } from "@/config/routes";
 import { getVerifiedAuthContext } from "@/lib/supabase/auth-context";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function SignupPage() {
   const authContext = await getVerifiedAuthContext();
 
   if (authContext.user) {
-    redirect("/");
+    redirect(DEFAULT_AUTHENTICATED_ROUTE);
   }
 
   return <SignupForm isConfigured={authContext.configured} />;
