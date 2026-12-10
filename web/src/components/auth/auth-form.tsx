@@ -1,4 +1,4 @@
-import type { FormEventHandler, ReactNode } from "react";
+import type { FormEventHandler, FormHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface AuthFormProps {
@@ -8,7 +8,8 @@ export interface AuthFormProps {
   readonly statusBanner?: ReactNode;
   readonly errorBanner?: ReactNode;
   readonly footer?: ReactNode;
-  readonly onSubmit: FormEventHandler<HTMLFormElement>;
+  readonly action?: FormHTMLAttributes<HTMLFormElement>["action"];
+  readonly onSubmit?: FormEventHandler<HTMLFormElement>;
   readonly className?: string;
   readonly children: ReactNode;
 }
@@ -23,6 +24,7 @@ export function AuthForm({
   statusBanner,
   errorBanner,
   footer,
+  action,
   onSubmit,
   className,
   children,
@@ -44,7 +46,12 @@ export function AuthForm({
       {statusBanner}
       {errorBanner}
 
-      <form noValidate onSubmit={onSubmit} className="space-y-5">
+      <form
+        noValidate
+        action={action}
+        onSubmit={onSubmit}
+        className="space-y-5"
+      >
         {children}
       </form>
 
