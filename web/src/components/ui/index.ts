@@ -41,3 +41,8 @@ export {
   type SectionHeadingLevel,
   type SectionHeadingProps,
 } from "./section-heading";
+export {
+  UserAvatar,
+  type UserAvatarProps,
+  type UserAvatarSize,
+} from "./user-avatar";
