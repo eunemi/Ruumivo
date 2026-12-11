@@ -30,7 +30,12 @@ export const AUTH_LIFECYCLE_ROUTES = [
 /**
  * Implemented protected routes requiring a server-verified authenticated user session.
  */
-export const PROTECTED_ROUTES = ["/dashboard"] as const;
+export const PROTECTED_ROUTES = ["/dashboard", "/settings"] as const;
+
+/**
+ * Protected API route prefixes that return JSON 401/403 instead of HTML login redirects.
+ */
+export const PROTECTED_API_ROUTES = ["/api/settings"] as const;
 
 /**
  * Future protected routes reserved for upcoming milestones (do not link or bypass as ready).
@@ -42,7 +47,6 @@ export const PLANNED_PROTECTED_ROUTES = [
   "/saved-designs",
   "/wishlist",
   "/shopping-list",
-  "/settings",
 ] as const;
 
 export const DEFAULT_AUTHENTICATED_ROUTE = "/dashboard";
@@ -52,6 +56,7 @@ export const LOGIN_ROUTE = "/login";
 const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/",
   "/dashboard",
+  "/settings",
 ];
 
 function matchesRoutePrefix(pathname: string, prefix: string): boolean {
@@ -68,6 +73,12 @@ export function isProtectedRoute(pathname: string): boolean {
   );
 }
 
+export function isProtectedApiRoute(pathname: string): boolean {
+  return PROTECTED_API_ROUTES.some((route) =>
+    matchesRoutePrefix(pathname, route),
+  );
+}
+
 export function isGuestOnlyRoute(pathname: string): boolean {
   return GUEST_ONLY_ROUTES.some((route) =>
     matchesRoutePrefix(pathname, route),
@@ -77,6 +88,7 @@ export function isGuestOnlyRoute(pathname: string): boolean {
 export function isAuthNoStoreRoute(pathname: string): boolean {
   return (
     isProtectedRoute(pathname) ||
+    isProtectedApiRoute(pathname) ||
     isGuestOnlyRoute(pathname) ||
     AUTH_LIFECYCLE_ROUTES.some((route) => matchesRoutePrefix(pathname, route))
   );
