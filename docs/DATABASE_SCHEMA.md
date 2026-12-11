@@ -144,7 +144,7 @@ Individual space belonging to a project with optional target budget, style prefe
 | `public.projects(id) -> public.rooms(project_id)` | `CASCADE` | Hard-deleting a project removes child room rows. Users should prefer `status = 'archived'` unless permanent deletion is intended. |
 | `public.interior_styles(id) -> public.rooms(preferred_style_id)` | `RESTRICT` | Prevents accidentally deleting styles still referenced by rooms. Operators should retire styles via `is_active = false`. |
 
-> **Important Storage Boundary:** Deleting `profiles`, `projects`, or `rooms` rows in PostgreSQL does **not** automatically delete binary objects stored in Supabase Storage (`profile-avatars`, `room-uploads`, `redesign-outputs`). Trusted FastAPI/worker cleanup routines must purge associated storage objects before or immediately following database deletion.
+> **Important Storage Boundary:** Deleting `profiles`, `projects`, or `rooms` rows in PostgreSQL does **not** automatically delete binary objects stored in Supabase Storage (`avatars`, future `room-uploads`, `redesign-outputs`). Profile avatar replacements/removals trigger immediate object cleanup via `DELETE` policy on `/api/settings/avatar` only after database updates succeed, while future account/project deletion workers must purge remaining room storage objects before or right after row deletion.
 
 ---
 
