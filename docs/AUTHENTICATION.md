@@ -53,8 +53,12 @@ Authentication uses **@supabase/ssr** and **@supabase/supabase-js** with Next.js
 
 1. **Refresh & Multi-Tab Sync:** Supabase GoTrue coordinates single-flight refresh token rotation server-side across browser tabs using shared SSR cookies synced by `proxy.ts`.
 2. **Logout Cleanup:** `LogoutButton` triggers a POST Server Action calling `supabase.auth.signOut({ scope: "local" })`, runs `revalidatePath("/", "layout")`, and redirects to `/`. All `(protected)` routes force dynamic rendering (`Cache-Control: private, no-store`), preventing cached private UI after sign-out.
-3. **Auth-Aware Navbar (`Navbar`):** Receives verified server identity from [web/src/app/page.tsx](file:///home/rudra/Music/arya%20yadav%20project/web/src/app/page.tsx) (no extra client-side auth fetch or flicker on public `/` load): renders `"Log In"` for guests, and `"Dashboard"` (`/dashboard`) + user display pill + `"Sign Out"` for signed-in visitors.
+3. **Auth-Aware Navbar (`Navbar`):** Receives verified server identity from [web/src/app/page.tsx](file:///home/rudra/Music/arya%20yadav%20project/web/src/app/page.tsx) (no extra client-side auth fetch or flicker on public `/` load): renders `"Log In"` for guests, and `"Dashboard"` (`/dashboard`) + signed avatar/name pill linking to `/settings` + `"Sign Out"` for signed-in visitors.
 4. **`Design My Room` CTA Strategy:** Until `/studio` (AI Room Designer) is implemented in Phases 2/3, `DESIGN_MY_ROOM_CTA` remains explicitly marked `status: "pending"` (`plannedRoute: "/studio"`) across Navbar, Hero, and Final CTA so the platform never misrepresents unbuilt AI design capabilities.
+5. **Authenticated Password Rotation & Read-Only Email Status (`/settings`):**
+   - `changePasswordAction` verifies the user's current password against Supabase Auth (`signInWithPassword`) before calling `supabase.auth.updateUser({ password })`, never storing or logging raw passwords. Existing sessions on other devices remain active unless signed out separately.
+   - Email addresses stay read-only (`email_change` disabled in UI) until custom SMTP and Supabase `email_change` confirmation templates are configured; pending `user.new_email` states are surfaced honestly without mutating `public.profiles`.
+   - Self-service **Account Deletion** remains documented-only (`PrivacySettingsSection`) until full cloud storage and worker cleanup exist.
 
 ---
 
