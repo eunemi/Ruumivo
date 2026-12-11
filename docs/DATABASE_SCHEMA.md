@@ -178,8 +178,9 @@ Migration `supabase/migrations/20261210000200_rls_and_grants.sql` enables RLS on
 ### 6.1 Migration & Seed Layout
 - `supabase/migrations/20261210000100_initial_schema.sql` — tables, constraints, indexes, triggers, `handle_new_user()`.
 - `supabase/migrations/20261210000200_rls_and_grants.sql` — RLS enablement, privilege revocations/grants, and ownership policies.
+- `supabase/migrations/20261211000100_avatars_storage.sql` — private `avatars` storage bucket (`5 MB`, `image/jpeg`, `image/png`, `image/webp`) and per-user `{auth.uid()}/{uuid}.{ext}` RLS policies (`SELECT`, `INSERT`, `DELETE`).
 - `supabase/seed.sql` — idempotent (`ON CONFLICT (slug) DO NOTHING`) development seed data for 24 `interior_styles` across `Indian` (7), `International` (10), and `Aesthetic` (7), with `image_path = NULL` until storage buckets and brand imagery are provisioned.
-- `supabase/tests/rls_verification.sql` — transactional verification script (rolls back cleanly via `ROLLBACK`) checking `anon`, User A, User B cross-tenant isolation, ownership immutability, budget checks, and FK integrity.
+- `supabase/tests/rls_verification.sql` & `supabase/tests/avatar_storage_verification.sql` — transactional verification scripts (rolling back cleanly via `ROLLBACK`) checking `anon`, User A, User B cross-tenant table & storage isolation, ownership immutability, budget checks, and FK integrity.
 
 ### 6.2 Execution Commands (Requires Authorized Supabase CLI + Local/Dev DB)
 1. **Install/verify Supabase CLI (requires owner approval before installation)** and start local Supabase stack (`supabase start`).
