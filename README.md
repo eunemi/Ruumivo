@@ -94,6 +94,7 @@ cp .env.example .env.local   # Optional for the static landing page; required on
 npm run dev                  # Starts local development server at http://localhost:3000
 npm run typecheck            # TypeScript strict check (tsc --noEmit)
 npm run lint                 # ESLint check
+npm test                     # Security regression suite (routes, redirects, validation, avatar inspection)
 npm run build                # Production build
 ```
 
