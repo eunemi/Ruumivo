@@ -220,6 +220,6 @@ The following entities belong to later phases (AI Redesign Engine, Furniture Cat
 
 ## 8. Known Limitations
 
-- **Pending Execution:** Migrations, `seed.sql`, and `rls_verification.sql` have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
+- **Pending Execution:** Migrations (`initial_schema`, `rls_and_grants`, `avatars_storage`), `seed.sql`, and SQL verification scripts have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
 - **Placeholder Types:** [web/src/types/database.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/types/database.ts) currently remains a strict placeholder until `supabase gen types typescript` runs against an applied schema.
-- **No Storage Buckets Yet:** `avatar_path` and `original_image_path` store relative path keys only; private Supabase Storage buckets and Storage object RLS policies are deferred to the room photo upload milestone.
+- **Room Buckets Deferred:** While private `avatars` bucket SQL (`20261211000100_avatars_storage.sql`) is prepared, `original_image_path` room-upload storage buckets (`room-uploads`, `redesign-outputs`) remain deferred to the room photo upload milestone.
