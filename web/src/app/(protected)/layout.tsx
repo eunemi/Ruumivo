@@ -34,6 +34,7 @@ export default async function ProtectedLayout({
         displayName: session.displayName,
         initials: getUserInitials(session.displayName),
         email: session.user.email ?? null,
+        avatarUrl: session.profile?.avatarUrl ?? null,
       }}
     >
       {children}
