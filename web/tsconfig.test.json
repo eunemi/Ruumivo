@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "outDir": "./coverage/test-build",
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    },
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true
+  },
+  "files": [
+    "src/config/routes.ts",
+    "src/config/dashboard-navigation.ts",
+    "src/lib/supabase/redirects.ts",
+    "src/lib/supabase/auth-errors.ts",
+    "src/lib/validation/auth.ts",
+    "src/lib/validation/profile.ts",
+    "src/lib/validation/avatar-image.ts",
+    "src/lib/dashboard/formatters.ts"
+  ]
+}
