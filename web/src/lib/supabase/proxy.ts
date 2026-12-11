@@ -5,6 +5,7 @@ import {
   DEFAULT_AUTHENTICATED_ROUTE,
   isAuthNoStoreRoute,
   isGuestOnlyRoute,
+  isProtectedApiRoute,
   isProtectedRoute,
   LOGIN_ROUTE,
 } from "@/config/routes";
@@ -39,6 +40,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   });
 
   if (!isSupabaseConfigured()) {
+    if (isProtectedApiRoute(pathname)) {
+      return applyPrivateNoStoreHeaders(
+        NextResponse.json(
+          { error: "Supabase authentication is not configured yet." },
+          { status: 503 },
+        ),
+      );
+    }
+
     if (isProtectedRoute(pathname)) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = LOGIN_ROUTE;
@@ -88,6 +98,26 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     data: { user },
     error: userError,
   } = await supabase.auth.getUser();
+
+  if (isProtectedApiRoute(pathname)) {
+    if (userError && isAuthRetryableFetchError(userError)) {
+      return applyPrivateNoStoreHeaders(
+        NextResponse.json(
+          { error: "Authentication service is temporarily unavailable." },
+          { status: 503 },
+        ),
+      );
+    }
+
+    if (!user) {
+      return applyPrivateNoStoreHeaders(
+        NextResponse.json(
+          { error: "Authentication is required." },
+          { status: 401 },
+        ),
+      );
+    }
+  }
 
   if (isProtectedRoute(pathname)) {
     // Allow transient upstream outages to hit the route's error boundary instead of false logout redirects.
