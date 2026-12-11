@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { RuumivoWordmark } from "@/components/brand/ruumivo-wordmark";
-import { Button, buttonVariants, Container } from "@/components/ui";
+import { Button, buttonVariants, Container, UserAvatar } from "@/components/ui";
 import {
   DASHBOARD_ACTION,
   DESIGN_MY_ROOM_CTA,
@@ -16,6 +16,8 @@ import { cn } from "@/lib/cn";
 
 export interface NavbarUserSummary {
   readonly displayName: string;
+  readonly initials?: string;
+  readonly avatarUrl?: string | null;
 }
 
 export interface NavbarProps {
@@ -114,13 +116,27 @@ export function Navbar({ user = null }: NavbarProps) {
           <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-3">
             {user ? (
               <>
-                <span
-                  aria-label={`Signed in as ${user.displayName}`}
-                  className="max-w-[140px] truncate rounded-full border border-border bg-secondary px-3 py-1 font-sans text-xs font-medium text-foreground"
-                  title={user.displayName}
+                <Link
+                  href="/settings?section=profile"
+                  aria-label={`Manage profile for ${user.displayName}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary py-1 pr-3 pl-1 font-sans text-xs font-medium text-foreground transition-colors hover:bg-secondary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  title={`${user.displayName} — Account settings`}
                 >
-                  {user.displayName}
-                </span>
+                  <UserAvatar
+                    size="xs"
+                    name={user.displayName}
+                    initials={
+                      user.initials ??
+                      (user.displayName.trim()[0]?.toUpperCase() || "R")
+                    }
+                    avatarUrl={user.avatarUrl}
+                    decorative
+                    className="size-6 text-[11px]"
+                  />
+                  <span className="max-w-[130px] truncate">
+                    {user.displayName}
+                  </span>
+                </Link>
                 {DASHBOARD_ACTION.href && DASHBOARD_ACTION.status === "ready" ? (
                   <Link
                     href={DASHBOARD_ACTION.href}
