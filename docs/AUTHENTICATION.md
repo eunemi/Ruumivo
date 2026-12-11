@@ -1,7 +1,7 @@
 # Ruumivo — Supabase SSR Authentication, Protected Routes & Access Control Guide
 
 > **Current Status:** **Code Implementation Complete — Live Project Execution & End-to-End Integration Verification Pending.**
-> Route classification, Next.js `16.5.0` SSR session-refresh proxy (`web/src/proxy.ts`), server-side identity & profile guards (`requireUser`, `requireVerifiedProfile`, `getCurrentUser`, `getCurrentProfile`), protected route group `(protected)` + minimal `/dashboard` verification checkpoint, open-redirect hardening, `Cache-Control: private, no-store` enforcement, and auth-aware `Navbar` are implemented and verified locally. Live end-to-end tests against a configured Supabase project remain **pending** `web/.env.local` credentials, applied `supabase/migrations/`, and Supabase Dashboard templates.
+> Route classification, Next.js `16.5.0` SSR session-refresh proxy (`web/src/proxy.ts`), server-side identity & profile guards (`requireUser`, `requireVerifiedProfile`, `getCurrentUser`, `getCurrentProfile`), the protected workspace `AppShell` and RLS-backed `/dashboard` overview (`web/src/components/dashboard/*`, `web/src/lib/dashboard/data.ts`), open-redirect hardening, `Cache-Control: private, no-store` enforcement, and auth-aware `Navbar` are implemented and verified locally. Live end-to-end tests against a configured Supabase project remain **pending** `web/.env.local` credentials, applied `supabase/migrations/`, and Supabase Dashboard templates.
 
 ---
 
