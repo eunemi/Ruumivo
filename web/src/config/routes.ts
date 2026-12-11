@@ -98,7 +98,5 @@ export function isAuthNoStoreRoute(pathname: string): boolean {
  * Allowlist of currently implemented internal pathnames valid as redirect destinations after login/verification.
  */
 export function isSupportedPostAuthPath(pathname: string): boolean {
-  return SUPPORTED_POST_AUTH_PATHS.some((route) =>
-    matchesRoutePrefix(pathname, route),
-  );
+  return SUPPORTED_POST_AUTH_PATHS.includes(pathname);
 }
