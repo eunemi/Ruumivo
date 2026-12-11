@@ -27,12 +27,7 @@ function jsonNoStore(
  */
 function isTrustedSameOriginRequest(request: NextRequest): boolean {
   const secFetchSite = request.headers.get("sec-fetch-site");
-  if (
-    secFetchSite &&
-    secFetchSite !== "same-origin" &&
-    secFetchSite !== "same-site" &&
-    secFetchSite !== "none"
-  ) {
+  if (secFetchSite && secFetchSite !== "same-origin") {
     return false;
   }
 
