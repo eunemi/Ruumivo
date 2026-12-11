@@ -246,10 +246,34 @@ export function Navbar({ user = null }: NavbarProps) {
             >
               {user ? (
                 <div className="flex w-full flex-col gap-2">
-                  <p className="type-body-sm font-medium text-foreground">
-                    Signed in as{" "}
-                    <span className="font-semibold">{user.displayName}</span>
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href="/settings?section=profile"
+                      onClick={closeMobileMenu}
+                      className="inline-flex min-w-0 items-center gap-2 rounded-lg py-1 font-sans text-sm font-medium text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <UserAvatar
+                        size="xs"
+                        name={user.displayName}
+                        initials={
+                          user.initials ??
+                          (user.displayName.trim()[0]?.toUpperCase() || "R")
+                        }
+                        avatarUrl={user.avatarUrl}
+                        decorative
+                      />
+                      <span className="truncate font-semibold">
+                        {user.displayName}
+                      </span>
+                    </Link>
+                    <Link
+                      href="/settings"
+                      onClick={closeMobileMenu}
+                      className="type-caption shrink-0 font-medium text-primary underline decoration-border-strong underline-offset-4"
+                    >
+                      Settings
+                    </Link>
+                  </div>
                   <div className="flex flex-col gap-2 sm:flex-row">
                     {DASHBOARD_ACTION.href && DASHBOARD_ACTION.status === "ready" ? (
                       <Link
