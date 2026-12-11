@@ -116,9 +116,8 @@ export const DASHBOARD_BOTTOM_ITEMS: ReadonlyArray<DashboardNavItem> = [
     id: "settings",
     label: "Settings",
     icon: "settings",
-    status: "pending",
-    plannedRoute: "/settings",
-    title: "Account settings (/settings) coming in an upcoming phase",
+    status: "ready",
+    href: "/settings",
   },
   {
     id: "help",
