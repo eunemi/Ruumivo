@@ -190,3 +190,63 @@ export function mapPasswordUpdateError(error: unknown): {
     sessionExpired: false,
   };
 }
+
+/**
+ * Maps errors during an authenticated password change where current password proof is required.
+ */
+export function mapAuthenticatedPasswordChangeError(error: unknown): {
+  readonly message: string;
+  readonly invalidCurrentPassword?: boolean;
+} {
+  if (isAuthRetryableFetchError(error)) {
+    return {
+      message:
+        "Unable to reach the authentication service right now. Check your connection and try again.",
+    };
+  }
+
+  if (isRateLimited(error)) {
+    return {
+      message:
+        "Too many password change attempts. Please wait a moment and try again.",
+    };
+  }
+
+  if (isAuthError(error)) {
+    switch (error.code) {
+      case "invalid_credentials":
+        return {
+          message: "Your current password is incorrect.",
+          invalidCurrentPassword: true,
+        };
+      case "same_password":
+        return {
+          message:
+            "Choose a new password that differs from your current password.",
+        };
+      case "weak_password":
+        return {
+          message:
+            "Choose a stronger password (at least 8 characters and not commonly compromised).",
+        };
+      case "reauthentication_needed":
+        return {
+          message:
+            "Supabase requires fresh email verification before changing your password on older sessions. Sign out and sign back in, or use Reset Password.",
+        };
+      case "session_not_found":
+      case "session_expired":
+      case "bad_jwt":
+        return {
+          message:
+            "Your session has expired. Please sign in again before changing your password.",
+        };
+      default:
+        break;
+    }
+  }
+
+  return {
+    message: "Unable to update your password right now. Please try again.",
+  };
+}
