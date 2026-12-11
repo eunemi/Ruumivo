@@ -99,7 +99,7 @@ function hasTextOrExecutablePrefix(bytes: Uint8Array): boolean {
   }
 
   const headSample = new TextDecoder("utf-8", { fatal: false })
-    .decode(bytes.subarray(0, Math.min(bytes.length, 512)))
+    .decode(bytes.subarray(0, Math.min(bytes.length, 4096)))
     .trimStart()
     .toLowerCase();
 
