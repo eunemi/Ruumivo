@@ -1,14 +1,22 @@
 import { cache } from "react";
 import type { JwtPayload, User } from "@supabase/auth-js";
 import { isAuthRetryableFetchError } from "@supabase/auth-js";
+import {
+  AVATAR_BUCKET,
+  AVATAR_SIGNED_URL_TTL_SECONDS,
+} from "@/lib/validation/avatar-image";
+import { validateOwnedAvatarPath } from "@/lib/validation/profile";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface VerifiedProfileSummary {
   readonly id: string;
   readonly fullName: string | null;
+  readonly avatarPath: string | null;
+  readonly avatarUrl: string | null;
   readonly preferredCurrency: string;
   readonly preferredLocale: string;
+  readonly updatedAt: string | null;
 }
 
 export type AuthVerificationStatus =
@@ -98,17 +106,48 @@ export const getVerifiedAuthContext = cache(
 
       const { data: profileRow, error: profileError } = await supabase
         .from("profiles")
-        .select("id, full_name, preferred_currency, preferred_locale")
+        .select(
+          "id, full_name, avatar_path, preferred_currency, preferred_locale, updated_at",
+        )
         .eq("id", user.id)
         .maybeSingle();
+
+      let avatarUrl: string | null = null;
+      const verifiedAvatarPath =
+        !profileError &&
+        profileRow &&
+        validateOwnedAvatarPath(profileRow.avatar_path, user.id)
+          ? profileRow.avatar_path
+          : null;
+
+      if (verifiedAvatarPath) {
+        try {
+          const { data: signedData, error: signedError } =
+            await supabase.storage
+              .from(AVATAR_BUCKET)
+              .createSignedUrl(
+                verifiedAvatarPath,
+                AVATAR_SIGNED_URL_TTL_SECONDS,
+              );
+
+          if (!signedError && signedData?.signedUrl) {
+            avatarUrl = signedData.signedUrl;
+          }
+        } catch {
+          avatarUrl = null;
+        }
+      }
 
       const profile: VerifiedProfileSummary | null =
         !profileError && profileRow
           ? {
               id: profileRow.id,
               fullName: profileRow.full_name,
+              avatarPath: verifiedAvatarPath,
+              avatarUrl,
               preferredCurrency: profileRow.preferred_currency,
               preferredLocale: profileRow.preferred_locale,
+              updatedAt: profileRow.updated_at,
             }
           : null;
 
