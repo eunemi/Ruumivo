@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { RefObject } from "react";
 import {
   AccountMenu,
@@ -14,6 +17,20 @@ export interface AppTopbarProps {
   readonly menuTriggerRef: RefObject<HTMLButtonElement | null>;
 }
 
+function resolveTopbarMeta(pathname: string, fallbackTitle: string) {
+  if (pathname.startsWith("/settings")) {
+    return {
+      title: "Settings",
+      breadcrumb: "Settings",
+    };
+  }
+
+  return {
+    title: fallbackTitle,
+    breadcrumb: "Dashboard",
+  };
+}
+
 /**
  * Minimal sticky application header providing page context, mobile menu trigger, and account controls.
  */
@@ -24,6 +41,9 @@ export function AppTopbar({
   onOpenMobileNav,
   menuTriggerRef,
 }: AppTopbarProps) {
+  const pathname = usePathname();
+  const topbarMeta = resolveTopbarMeta(pathname, pageTitle);
+
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
       <div className="mx-auto flex min-h-16 w-full max-w-[var(--container-max)] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -50,12 +70,27 @@ export function AppTopbar({
                     Home
                   </Link>
                 </li>
+                {topbarMeta.breadcrumb !== "Dashboard" ? (
+                  <>
+                    <li aria-hidden="true">/</li>
+                    <li>
+                      <Link
+                        href="/dashboard"
+                        className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        Dashboard
+                      </Link>
+                    </li>
+                  </>
+                ) : null}
                 <li aria-hidden="true">/</li>
-                <li className="font-medium text-foreground">Dashboard</li>
+                <li className="font-medium text-foreground">
+                  {topbarMeta.breadcrumb}
+                </li>
               </ol>
             </nav>
             <p className="font-serif text-lg font-medium leading-tight text-foreground sm:text-xl">
-              {pageTitle}
+              {topbarMeta.title}
             </p>
           </div>
         </div>
