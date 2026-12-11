@@ -52,6 +52,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     if (isProtectedRoute(pathname)) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = LOGIN_ROUTE;
+      loginUrl.search = "";
       loginUrl.searchParams.set("auth_error", "config_missing");
       loginUrl.searchParams.set(
         "next",
