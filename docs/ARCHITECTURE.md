@@ -82,7 +82,8 @@ Planned future entities (not yet created):
 5. **Furniture Detection & Matching:** Extract furniture categories/regions from the redesign and match against `products` / `product_variants` (respecting optional budget constraints).
 
 ## 5. Storage & Privacy
-- **Private & Purpose-Scoped Buckets (Planned):** `room-uploads` and `redesign-outputs` buckets are strictly private (non-public). Future `profile-avatars` and `furniture-assets` buckets will be separated from private user room imagery with explicit access policies.
+- **Private Avatar Storage (`avatars` Bucket — Migration Prepared):** `supabase/migrations/20261211000100_avatars_storage.sql` defines a private (`public = false`) `avatars` bucket capped at 5 MB (`image/jpeg`, `image/png`, `image/webp`) with RLS policies restricting `SELECT`, `INSERT`, and `DELETE` strictly to `{auth.uid()}/{uuid}.{ext}`. Server-side binary validation rejects SVGs/executables, verifies pixel dimensions, swaps DB references safely before removing superseded avatars, and serves short-lived signed URLs (`900s`) without `/_next/image` public caching.
+- **Future Room & Catalog Buckets (Planned):** `room-uploads`, `redesign-outputs`, and `furniture-assets` buckets remain deferred to Phases 2–4 with private room imagery strictly isolated from other assets.
 - **EXIF Stripping:** All GPS coordinates, device identifiers, and camera metadata are stripped before persistent storage or external AI API transmission.
 - **Short-Lived Signed URLs:** Images are served via short-TTL signed URLs generated only after verifying project ownership.
 - **Deletion Hygiene:** Deleting a room or project deletes both database rows and underlying storage objects.
