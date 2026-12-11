@@ -29,6 +29,18 @@ function createRedirectWithCookies(
   return applyPrivateNoStoreHeaders(redirectResponse);
 }
 
+function createJsonWithCookies(
+  body: Record<string, unknown>,
+  status: number,
+  cookieSource: NextResponse,
+): NextResponse {
+  const jsonResponse = NextResponse.json(body, { status });
+  cookieSource.cookies.getAll().forEach((cookie) => {
+    jsonResponse.cookies.set(cookie);
+  });
+  return applyPrivateNoStoreHeaders(jsonResponse);
+}
+
 /**
  * Refreshes Supabase SSR auth cookies cleanly on non-asset requests, guards protected routes
  * early (defense-in-depth alongside server-side guards), and redirects authenticated guests away from `/login` / `/signup`.
@@ -102,20 +114,18 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   if (isProtectedApiRoute(pathname)) {
     if (userError && isAuthRetryableFetchError(userError)) {
-      return applyPrivateNoStoreHeaders(
-        NextResponse.json(
-          { error: "Authentication service is temporarily unavailable." },
-          { status: 503 },
-        ),
+      return createJsonWithCookies(
+        { error: "Authentication service is temporarily unavailable." },
+        503,
+        supabaseResponse,
       );
     }
 
     if (!user) {
-      return applyPrivateNoStoreHeaders(
-        NextResponse.json(
-          { error: "Authentication is required." },
-          { status: 401 },
-        ),
+      return createJsonWithCookies(
+        { error: "Authentication is required." },
+        401,
+        supabaseResponse,
       );
     }
   }
