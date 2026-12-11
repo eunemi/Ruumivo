@@ -307,6 +307,22 @@ export async function changePasswordAction(
       };
     }
 
+    const providers = Array.isArray(user.app_metadata?.providers)
+      ? user.app_metadata.providers
+      : [];
+    const hasEmailPasswordIdentity =
+      providers.length === 0 ||
+      providers.includes("email") ||
+      user.app_metadata?.provider === "email";
+
+    if (!hasEmailPasswordIdentity) {
+      return {
+        status: "error",
+        formError:
+          "This account signs in through an external identity provider rather than a password.",
+      };
+    }
+
     // Reauthenticate with the user's verified email + current password proof before mutation.
     const { error: reauthError } = await supabase.auth.signInWithPassword({
       email: user.email,
