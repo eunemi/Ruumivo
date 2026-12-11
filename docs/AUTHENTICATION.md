@@ -12,8 +12,8 @@
 | **Public** | `/` *(implemented)*; `/styles`, `/furniture`, `/transformations` *(planned)* | Accessible without authentication. Uses static-friendly rendering when unconfigured; personalized header state disables public caching via `cookies()` + proxy `private, no-store`. |
 | **Guest-Only** | `/login`, `/signup` | Accessible to unauthenticated visitors. Authenticated users are redirected cleanly to validated `?next=` or `/dashboard` (via both `proxy.ts` and page-level server checks) with refreshed cookies preserved. |
 | **Auth Lifecycle** | `/forgot-password`, `/reset-password`, `/auth/confirm` | Never treated as guest-only; must stay reachable during verification and password recovery. `/reset-password` authorizes password updates **only** with verified `user` + JWT `amr: recovery`. |
-| **Protected (Implemented)** | `/dashboard` *(internal access checkpoint)* | Enforces auth at three boundaries (`web/src/proxy.ts`, `(protected)/layout.tsx`, and `(protected)/dashboard/page.tsx`). Unauthenticated users redirect to `/login?next=/dashboard&auth_reason=auth_required`. |
-| **Protected (Planned)** | `/studio`, `/projects`, `/designer`, `/saved-designs`, `/wishlist`, `/shopping-list`, `/settings` | Reserved in `PLANNED_PROTECTED_ROUTES`; not implemented yet. |
+| **Protected (Implemented)** | `/dashboard` *(editorial studio workspace)* | Enforces auth at three boundaries (`web/src/proxy.ts`, `(protected)/layout.tsx` `AppShell`, and `(protected)/dashboard/page.tsx` via `getDashboardOverviewData()`). Unauthenticated users redirect to `/login?next=/dashboard&auth_reason=auth_required`. |
+| **Protected (Planned)** | `/studio`, `/projects`, `/designer`, `/saved-designs`, `/wishlist`, `/shopping-list`, `/settings` | Reserved in `PLANNED_PROTECTED_ROUTES` and labeled `Soon` / `Pending` in `web/src/config/dashboard-navigation.ts`; not implemented yet. |
 
 ---
 
