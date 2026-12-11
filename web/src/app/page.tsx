@@ -11,6 +11,7 @@ import {
   getNavbarDisplayLabel,
   getVerifiedAuthContext,
 } from "@/lib/supabase/auth-context";
+import { getUserInitials } from "@/lib/dashboard/formatters";
 
 export default async function HomePage() {
   const authContext = await getVerifiedAuthContext();
@@ -24,7 +25,17 @@ export default async function HomePage() {
       >
         Skip to main content
       </a>
-      <Navbar user={displayName ? { displayName } : null} />
+      <Navbar
+        user={
+          displayName
+            ? {
+                displayName,
+                initials: getUserInitials(displayName),
+                avatarUrl: authContext.profile?.avatarUrl ?? null,
+              }
+            : null
+        }
+      />
       <main id="main-content" tabIndex={-1} className="outline-none">
         <HeroSection />
         <InteriorStylesSection />
