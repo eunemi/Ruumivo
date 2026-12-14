@@ -4,5 +4,12 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import health
 
-api_v1_router = APIRouter(prefix="/api/v1")
-api_v1_router.include_router(health.router)
+
+def create_api_v1_router() -> APIRouter:
+    """Builds the version 1 API router without hardcoding environment mount prefix."""
+    router = APIRouter()
+    router.include_router(health.router)
+    return router
+
+
+api_v1_router = create_api_v1_router()
