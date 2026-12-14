@@ -64,6 +64,12 @@
 │   ├── migrations/         # Ordered forward-only DDL & RLS/grant migrations
 │   ├── tests/              # Transactional RLS & constraint verification SQL script
 │   └── seed.sql            # Deterministic development seed data for interior_styles
+├── api/                    # Python 3.12 FastAPI backend foundation (`GET /api/v1/health` only)
+│   ├── pyproject.toml      # Minimal dependencies (fastapi, pydantic, uvicorn) + uv.lock
+│   ├── .env.example        # Non-secret local server variables (APP_NAME, APP_ENV, host, port)
+│   ├── README.md           # Virtual environment, local uvicorn startup, and test instructions
+│   ├── app/                # FastAPI app factory, stdlib logging, and /api/v1 router
+│   └── tests/              # Isolated stdlib unittest ASGI liveness & OpenAPI tests
 └── web/                    # Next.js App Router frontend (TypeScript strict, Tailwind CSS v4)
     ├── .env.example        # Public Supabase environment variable placeholders
     ├── public/images/      # Local hero, styles, transformations, furniture, and CTA imagery
