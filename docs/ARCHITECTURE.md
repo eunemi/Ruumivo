@@ -71,7 +71,7 @@ Planned future entities (not yet created):
 
 ## 3. API Communication
 - **Web <-> Supabase:** Direct authenticated queries via Supabase SSR/client SDK for standard CRUD (projects, boards, saved inspirations), protected by RLS.
-- **Web <-> FastAPI:** Authenticated JSON/REST calls (via Next.js server/BFF routes or direct HTTPS with `Authorization: Bearer <supabase_jwt>`) for compute operations (image sanitization, triggering AI redesigns, furniture matching).
+- **Web <-> FastAPI:** Authenticated JSON/REST calls carrying the verified Supabase user token in `Authorization: Bearer <access_token>` over HTTPS (enforced by CORS allowlist, `allow_credentials=False`, never in URL query strings) for compute operations (image sanitization, triggering AI redesigns, furniture matching). Frontend-to-backend integration remains deferred until feature APIs are built.
 - **Job Status Updates:** Web client receives async job progress via polling or Supabase Realtime subscriptions on `redesign_jobs` (final mechanism to be confirmed in unresolved decisions).
 
 ## 4. AI Processing Pipeline
