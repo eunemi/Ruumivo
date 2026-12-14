@@ -103,7 +103,7 @@ Planned future entities (not yet created):
 
 ## 8. Unresolved Architectural Decisions
 The following decisions require alignment before scaffolding backend services or production schema migrations:
-1. **Repository Layout (Partially Resolved):** `web/` is established at the monorepo root for the Next.js frontend. `api/` and `supabase/` directories will be added at the root as backend and database milestones begin.
+1. **Repository Layout (Resolved for Core Directories):** `web/` (Next.js frontend), `supabase/` (migrations, seeds, verification tests), and `api/` (Python FastAPI backend) are established at the monorepo root. Dedicated background `workers/` placement remains open alongside queue selection.
 2. **AI Image Provider & Geometry Control:** Choice of hosted AI image API vs. self-hosted diffusion/controlnet pipeline.
 3. **Background Queue Technology:** Celery + Redis vs. Dramatiq vs. cloud-native task queue (e.g., Cloud Tasks) vs. Postgres-backed worker.
 4. **Job Status Delivery:** Short-interval polling vs. Supabase Realtime vs. Server-Sent Events (SSE).
