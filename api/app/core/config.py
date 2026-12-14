@@ -1,5 +1,6 @@
 """Centralized, validated backend configuration using Pydantic Settings."""
 
+import base64
 import ipaddress
 import json
 import logging
@@ -21,6 +22,9 @@ DEFAULT_LOCAL_CORS_ORIGINS: tuple[str, ...] = (
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 )
+
+SUPPORTED_ASYMMETRIC_JWT_ALGS = frozenset({"ES256", "RS256", "EdDSA"})
+DEFAULT_ASYMMETRIC_JWT_ALGS: tuple[str, ...] = ("ES256", "RS256")
 
 _LOG_LEVEL_MAP: dict[LogLevel, int] = {
     "DEBUG": logging.DEBUG,
@@ -119,6 +123,97 @@ def _is_valid_host(host: str) -> bool:
         return bool(_HOSTNAME_RE.fullmatch(host))
 
 
+def _normalize_optional_str(value: Any) -> Any:
+    """Strips optional environment string values and collapses blank strings to None."""
+    if not isinstance(value, str):
+        return value
+    cleaned = value.strip()
+    return cleaned if cleaned else None
+
+
+def _validate_http_url(raw_url: str, *, field_name: str, allow_path: bool = False) -> str:
+    """Validates and normalizes a Supabase project or issuer base URL."""
+    cleaned = raw_url.strip().rstrip("/")
+    parsed = urlsplit(cleaned)
+    if parsed.scheme.lower() not in ("http", "https"):
+        raise ValueError(f"{field_name} must use http or https scheme.")
+    if not parsed.netloc or not parsed.hostname:
+        raise ValueError(f"{field_name} must include a valid hostname.")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError(f"{field_name} must not contain userinfo credentials.")
+    if parsed.query != "" or parsed.fragment != "":
+        raise ValueError(f"{field_name} must not include query parameters or fragments.")
+    if not allow_path and parsed.path != "":
+        raise ValueError(f"{field_name} must be a project origin without a path.")
+    _ = parsed.port
+    normalized_path = parsed.path.rstrip("/")
+    return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}{normalized_path}"
+
+
+def _parse_jwt_algorithms(value: Any) -> tuple[str, ...]:
+    """Parses JSON-list or comma-separated asymmetric JWT signing algorithms."""
+    if value is None:
+        return DEFAULT_ASYMMETRIC_JWT_ALGS
+
+    raw_items: list[str]
+    if isinstance(value, str):
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("SUPABASE_JWT_ALGORITHMS must not be empty.")
+        if stripped.startswith("["):
+            try:
+                decoded = json.loads(stripped)
+            except json.JSONDecodeError as exc:
+                raise ValueError("SUPABASE_JWT_ALGORITHMS JSON array is malformed.") from exc
+            if not isinstance(decoded, list) or not all(isinstance(i, str) for i in decoded):
+                raise ValueError("SUPABASE_JWT_ALGORITHMS must be an array of strings.")
+            raw_items = decoded
+        else:
+            raw_items = [part.strip() for part in stripped.split(",") if part.strip()]
+    elif isinstance(value, (list, tuple, set)):
+        if not all(isinstance(i, str) for i in value):
+            raise ValueError("SUPABASE_JWT_ALGORITHMS sequence items must be strings.")
+        raw_items = list(value)
+    else:
+        raise ValueError("SUPABASE_JWT_ALGORITHMS must be a string list or comma-separated string.")
+
+    if not raw_items:
+        raise ValueError("SUPABASE_JWT_ALGORITHMS must specify at least one algorithm.")
+
+    normalized: list[str] = []
+    seen: set[str] = set()
+    for item in raw_items:
+        alg = item.strip()
+        if alg not in SUPPORTED_ASYMMETRIC_JWT_ALGS:
+            raise ValueError(
+                f"Unsupported asymmetric JWT algorithm {alg!r}; allowed: {sorted(SUPPORTED_ASYMMETRIC_JWT_ALGS)}."
+            )
+        if alg not in seen:
+            seen.add(alg)
+            normalized.append(alg)
+    return tuple(normalized)
+
+
+def _ensure_not_service_role_key(key: str) -> None:
+    """Rejects privileged service_role or sb_secret_* keys passed as publishable/anon keys."""
+    if key.startswith("sb_secret_"):
+        raise ValueError(
+            "SUPABASE_PUBLISHABLE_KEY must not contain a secret key ('sb_secret_*')."
+        )
+    parts = key.split(".")
+    if len(parts) != 3:
+        return
+    try:
+        padded = parts[1] + "=" * (-len(parts[1]) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return
+    if isinstance(payload, dict) and payload.get("role") == "service_role":
+        raise ValueError(
+            "SUPABASE_PUBLISHABLE_KEY must not contain a privileged service_role JWT."
+        )
+
+
 class Settings(BaseSettings):
     """Typed application settings loaded with OS environment > .env > defaults precedence."""
 
@@ -142,6 +237,20 @@ class Settings(BaseSettings):
     cors_allowed_origins: Annotated[tuple[str, ...], NoDecode] = Field(
         default=DEFAULT_LOCAL_CORS_ORIGINS
     )
+
+    # Supabase authentication & user-scoped database settings (optional for unauthenticated /health)
+    supabase_url: str | None = Field(default=None)
+    supabase_publishable_key: str | None = Field(default=None)
+    supabase_jwt_issuer: str | None = Field(default=None)
+    supabase_jwt_audience: str = Field(default="authenticated", min_length=1, max_length=120)
+    supabase_jwt_algorithms: Annotated[tuple[str, ...], NoDecode] = Field(
+        default=DEFAULT_ASYMMETRIC_JWT_ALGS
+    )
+    supabase_allow_legacy_hs256: bool = Field(default=False)
+    supabase_jwks_cache_ttl_seconds: int = Field(default=600, ge=30, le=86400)
+    supabase_jwks_refresh_cooldown_seconds: int = Field(default=60, ge=5, le=3600)
+    supabase_jwt_clock_skew_seconds: int = Field(default=5, ge=0, le=30)
+    supabase_http_timeout_seconds: float = Field(default=5.0, ge=1.0, le=30.0)
 
     @field_validator("app_name", mode="before")
     @classmethod
@@ -202,8 +311,66 @@ class Settings(BaseSettings):
     def _validate_cors_origins(cls, value: Any) -> tuple[str, ...]:
         return _parse_cors_origins(value)
 
+    @field_validator("supabase_url", mode="before")
+    @classmethod
+    def _validate_supabase_url(cls, value: Any) -> str | None:
+        cleaned = _normalize_optional_str(value)
+        if cleaned is None:
+            return None
+        return _validate_http_url(cleaned, field_name="SUPABASE_URL", allow_path=False)
+
+    @field_validator("supabase_publishable_key", mode="before")
+    @classmethod
+    def _validate_supabase_publishable_key(cls, value: Any) -> str | None:
+        cleaned = _normalize_optional_str(value)
+        if cleaned is None:
+            return None
+        if any(ch.isspace() for ch in cleaned):
+            raise ValueError("SUPABASE_PUBLISHABLE_KEY must not contain whitespace.")
+        _ensure_not_service_role_key(cleaned)
+        return cleaned
+
+    @field_validator("supabase_jwt_issuer", mode="before")
+    @classmethod
+    def _validate_supabase_jwt_issuer(cls, value: Any) -> str | None:
+        cleaned = _normalize_optional_str(value)
+        if cleaned is None:
+            return None
+        return _validate_http_url(cleaned, field_name="SUPABASE_JWT_ISSUER", allow_path=True)
+
+    @field_validator("supabase_jwt_audience", mode="before")
+    @classmethod
+    def _validate_supabase_jwt_audience(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            if not cleaned or any(ch.isspace() for ch in cleaned):
+                raise ValueError("SUPABASE_JWT_AUDIENCE must be non-empty without whitespace.")
+            return cleaned
+        return value
+
+    @field_validator("supabase_jwt_algorithms", mode="before")
+    @classmethod
+    def _validate_supabase_jwt_algorithms(cls, value: Any) -> tuple[str, ...]:
+        return _parse_jwt_algorithms(value)
+
     @model_validator(mode="after")
     def _validate_environment_constraints(self) -> Self:
+        if bool(self.supabase_url) != bool(self.supabase_publishable_key):
+            raise ValueError(
+                "SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must both be set when configuring Supabase."
+            )
+
+        if self.supabase_jwt_issuer is not None:
+            if not self.supabase_url:
+                raise ValueError(
+                    "SUPABASE_JWT_ISSUER requires SUPABASE_URL to be configured."
+                )
+            expected_issuer = f"{self.supabase_url}/auth/v1"
+            if self.supabase_jwt_issuer != expected_issuer:
+                raise ValueError(
+                    "SUPABASE_JWT_ISSUER must match the configured project's '<SUPABASE_URL>/auth/v1' issuer."
+                )
+
         if self.app_env == "production":
             if self.app_debug:
                 raise ValueError("APP_DEBUG must be false when APP_ENV=production.")
@@ -236,6 +403,16 @@ class Settings(BaseSettings):
                         f"Production CORS origins cannot target localhost or loopback addresses: {origin}"
                     )
 
+            if self.supabase_url is not None:
+                sb_parsed = urlsplit(self.supabase_url)
+                sb_host = (sb_parsed.hostname or "").lower()
+                if sb_parsed.scheme != "https":
+                    raise ValueError("SUPABASE_URL must use https:// in production.")
+                if sb_host in _LOCAL_HOSTNAMES:
+                    raise ValueError(
+                        "SUPABASE_URL cannot target localhost or loopback addresses in production."
+                    )
+
         return self
 
     @property
@@ -263,6 +440,24 @@ class Settings(BaseSettings):
         """Returns OpenAPI JSON schema path when API documentation is enabled, else None."""
         return "/openapi.json" if self.api_docs_enabled else None
 
+    @property
+    def is_supabase_configured(self) -> bool:
+        """Indicates whether Supabase project URL and publishable/anon key are both configured."""
+        return bool(self.supabase_url and self.supabase_publishable_key)
+
+    @property
+    def resolved_supabase_jwt_issuer(self) -> str | None:
+        """Returns validated Supabase Auth issuer URI for configured project tokens."""
+        if not self.supabase_url:
+            return None
+        return self.supabase_jwt_issuer or f"{self.supabase_url}/auth/v1"
+
+    @property
+    def resolved_supabase_jwks_url(self) -> str | None:
+        """Returns trusted project JWKS endpoint derived solely from validated issuer URL."""
+        issuer = self.resolved_supabase_jwt_issuer
+        return f"{issuer}/.well-known/jwks.json" if issuer else None
+
     def safe_summary(self) -> dict[str, Any]:
         """Returns strictly non-secret configuration fields safe for startup logs."""
         return {
@@ -276,6 +471,10 @@ class Settings(BaseSettings):
             "log_level": self.log_level,
             "api_docs_enabled": self.api_docs_enabled,
             "cors_allowed_origins": list(self.cors_allowed_origins),
+            "supabase_configured": self.is_supabase_configured,
+            "supabase_jwt_audience": self.supabase_jwt_audience,
+            "supabase_jwt_algorithms": list(self.supabase_jwt_algorithms),
+            "supabase_allow_legacy_hs256": self.supabase_allow_legacy_hs256,
         }
 
 
