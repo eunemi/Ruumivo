@@ -88,6 +88,11 @@ def configure_logging(
     )
     handler.setFormatter(formatter)
     logger.addHandler(handler)
+
+    # Keep underlying HTTP transport loggers quiet so bearer tokens and headers never surface.
+    for quiet_logger_name in ("httpx", "httpcore"):
+        logging.getLogger(quiet_logger_name).setLevel(max(level, logging.WARNING))
+
     return logger
 
 
