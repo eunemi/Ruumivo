@@ -44,8 +44,8 @@ Development follows an **incremental, feature-by-feature** strategy. Each phase 
 - **Goal:** Build the Python AI service and interactive room redesign studio.
 - **Dependencies:** Phase 2 (room photos) + resolution of AI provider, background queue, and job-status decisions.
 - **Deliverables:**
-  - **Foundation Prepared (`api/`):** Minimal Python 3.12 FastAPI scaffold (`app/main.py`, `/api/v1/health`, OpenAPI schema metadata, isolated `.venv`, stdlib tests) with zero database, Auth, or AI client connections.
-  - **Remaining (Pending):** FastAPI configuration settings management, Supabase JWT verification, Pydantic domain schemas, async `redesign_jobs` / `redesigns` pipeline and background worker, and theme selector + comparison studio integration.
+  - **Foundation Prepared (`api/`):** Python 3.12 FastAPI core (`app/main.py`, `app/core/{config,logging,errors}.py`, `app/middleware/request_id.py`, `GET /api/v1/health`, validated `pydantic-settings` config, restricted CORS, production docs gating, isolated `.venv`, stdlib tests) with zero database, Auth, or AI client connections.
+  - **Remaining (Pending):** Supabase JWT verification, Pydantic domain schemas, async `redesign_jobs` / `redesigns` pipeline and background worker, and theme selector + comparison studio integration.
 - **Testing Checkpoint:**
   - FastAPI pytest suite (JWT auth rejection/acceptance, job creation, error handling).
   - End-to-end verification of queued -> processing -> completed redesign flow.
