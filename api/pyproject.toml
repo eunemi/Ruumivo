@@ -1,0 +1,16 @@
+[project]
+name = "ruumivo-api"
+version = "0.1.0"
+description = "Backend API for Ruumivo, an AI-powered interior design and furniture discovery platform."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.115.0,<1.0.0",
+  "pydantic>=2.10.0,<3.0.0",
+  "uvicorn>=0.32.0,<1.0.0",
+]
+
+[dependency-groups]
+# Unapproved optional test/lint tools are intentionally commented out here and NOT installed.
+# Request explicit approval per AGENTS.md before installing third-party dev tools:
+# dev = ["pytest>=8.3.0", "httpx>=0.28.0", "ruff>=0.8.0", "mypy>=1.14.0"]
