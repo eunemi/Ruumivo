@@ -3,6 +3,17 @@
 .env.local
 .env.*.local
 
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+
 # Dependencies
 node_modules/
 
