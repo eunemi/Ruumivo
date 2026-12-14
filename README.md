@@ -87,6 +87,7 @@
 - [docs/PRODUCT_SPEC.md](./docs/PRODUCT_SPEC.md) — Product vision, user journey, Indian & international theme system, and MVP scope
 - [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Proposed architecture, AI pipeline, storage/privacy, background jobs, and open decisions
 - [docs/API_AUTHENTICATION.md](./docs/API_AUTHENTICATION.md) — FastAPI Supabase JWT verification, JWKS caching, RLS database access, and error contract
+- [docs/PROJECT_API.md](./docs/PROJECT_API.md) — Project Management REST endpoints, lifecycle transitions, search/pagination, and atomic safe deletion
 - [docs/AUTHENTICATION.md](./docs/AUTHENTICATION.md) — Supabase SSR auth flows, proxy cookie refresh, recovery verification, and dashboard settings
 - [docs/AUTH_SECURITY_AUDIT.md](./docs/AUTH_SECURITY_AUDIT.md) — Security audit findings, hardening fixes, acceptance checklist, and launch blockers
 - [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Initial PostgreSQL schema, ERD, foreign key behavior, RLS policy matrix, and migration instructions
