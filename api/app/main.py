@@ -10,6 +10,8 @@ from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.security import SupabaseJwtVerifier
+from app.integrations.supabase import create_supabase_http_client
 from app.middleware.request_id import RequestIdMiddleware
 
 APP_TITLE = "Ruumivo API"
@@ -28,16 +30,20 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         app_env=app_settings.app_env,
     )
     logger.info(
-        "Starting %s (version=%s, env=%s, docs_enabled=%s, cors_origins=%d)",
+        "Starting %s (version=%s, env=%s, docs_enabled=%s, cors_origins=%d, supabase_configured=%s)",
         app_settings.app_name,
         app_settings.app_version,
         app_settings.app_env,
         app_settings.api_docs_enabled,
         len(app_settings.cors_allowed_origins),
+        app_settings.is_supabase_configured,
     )
     try:
         yield
     finally:
+        http_client = getattr(application.state, "supabase_http_client", None)
+        if http_client is not None:
+            await http_client.aclose()
         logger.info("Shutting down %s cleanly", app_settings.app_name)
 
 
@@ -59,7 +65,13 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         openapi_url=resolved_settings.openapi_url,
         lifespan=lifespan,
     )
+    http_client = create_supabase_http_client(resolved_settings)
     application.state.settings = resolved_settings
+    application.state.supabase_http_client = http_client
+    application.state.jwt_verifier = SupabaseJwtVerifier(
+        resolved_settings,
+        http_client=http_client,
+    )
 
     # Register RequestIdMiddleware last so it executes outermost around CORS and routes.
     application.add_middleware(
