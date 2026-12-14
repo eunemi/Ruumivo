@@ -64,12 +64,12 @@
 │   ├── migrations/         # Ordered forward-only DDL & RLS/grant migrations
 │   ├── tests/              # Transactional RLS & constraint verification SQL script
 │   └── seed.sql            # Deterministic development seed data for interior_styles
-├── api/                    # Python 3.12 FastAPI backend (`GET /api/v1/health` + core infra)
-│   ├── pyproject.toml      # Runtime dependencies (fastapi, pydantic, pydantic-settings, uvicorn) + uv.lock
-│   ├── .env.example        # Documented environment config placeholders (CORS, docs, logging, prefix)
-│   ├── README.md           # Setup, env precedence, security policies, and unit test guide
-│   ├── app/                # FastAPI factory, core/{config,logging,errors}, middleware/request_id, /api/v1
-│   └── tests/              # Isolated stdlib unittest suite (config, CORS, errors, request IDs, health)
+├── api/                    # Python 3.12 FastAPI backend (`/api/v1/health` + `/api/v1/auth/me` + RLS)
+│   ├── pyproject.toml      # Runtime deps (fastapi, pydantic, pydantic-settings, uvicorn, supabase, pyjwt, httpx)
+│   ├── .env.example        # Documented app, CORS, and Supabase Auth/JWT environment placeholders
+│   ├── README.md           # Setup, env precedence, JWT/RLS policies, and unit test guide
+│   ├── app/                # FastAPI factory, core/{config,logging,errors,security}, dependencies, integrations, schemas, /api/v1
+│   └── tests/              # Isolated stdlib unittest suite (config, CORS, errors, health, JWT/JWKS, RLS, concurrency)
 └── web/                    # Next.js App Router frontend (TypeScript strict, Tailwind CSS v4)
     ├── .env.example        # Public Supabase environment variable placeholders
     ├── public/images/      # Local hero, styles, transformations, furniture, and CTA imagery
