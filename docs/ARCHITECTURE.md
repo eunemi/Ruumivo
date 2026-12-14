@@ -65,9 +65,9 @@ Planned future entities (not yet created):
 - **Authorization:** Strict Row Level Security (`(SELECT auth.uid()) = user_id` or inherited parent project ownership) paired with least-privilege table/column grants.
 - **Schema & Type Generation Workflow:** Versioned forward-only SQL migrations and RLS policies live under `supabase/migrations/`. Once applied to an authorized local or dev Supabase database, regenerate `web/src/types/database.ts` via `supabase gen types typescript` instead of hand-maintaining production database types.
 
-### 2.3 Backend Services (`FastAPI` / Python)
-- Decoupled from Next.js so compute-intensive image processing, AI orchestration, and catalog matching run independently.
-- Exposes typed REST endpoints validated with Pydantic and authenticated via Supabase-issued JWTs.
+### 2.3 Backend Services (`FastAPI` / Python — Foundation Scaffolded in `api/`)
+- **Current Foundation (`api/`):** Python **3.12** service initialized with FastAPI, Uvicorn (ASGI), Pydantic v2, standard-library logging (`ruumivo.api`), and `APIRouter(prefix="/api/v1")` exposing only process liveness (`GET /api/v1/health`). Starts cleanly without Supabase, Redis, or AI provider credentials (`CORSMiddleware` left unconfigured until explicitly approved origins are connected). See [api/README.md](../api/README.md).
+- **Planned Responsibilities:** Decoupled from Next.js so JWT verification, image sanitization/EXIF stripping, AI orchestration, and catalog matching execute independently in dedicated `core/`, `schemas/`, `services/`, `repositories/`, `dependencies/`, and `integrations/` modules.
 
 ## 3. API Communication
 - **Web <-> Supabase:** Direct authenticated queries via Supabase SSR/client SDK for standard CRUD (projects, boards, saved inspirations), protected by RLS.
