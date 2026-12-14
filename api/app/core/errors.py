@@ -32,6 +32,93 @@ _HTTP_STATUS_CODES: dict[int, str] = {
 _GENERIC_INTERNAL_ERROR_MESSAGE = "An unexpected internal error occurred."
 
 
+class AppError(Exception):
+    """Base application exception mapped deterministically to ErrorResponse."""
+
+    def __init__(
+        self,
+        *,
+        status_code: int,
+        code: str,
+        message: str,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        self.headers = headers or {}
+
+
+class AuthenticationError(AppError):
+    """Raised when Bearer credentials are missing, malformed, expired, or invalid (HTTP 401)."""
+
+    def __init__(
+        self,
+        *,
+        code: str = "invalid_access_token",
+        message: str = "Invalid authentication credentials.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code=code,
+            message=message,
+            headers={
+                "WWW-Authenticate": "Bearer",
+                "Cache-Control": "private, no-store",
+            },
+        )
+
+
+class AuthorizationForbiddenError(AppError):
+    """Raised when an authenticated identity lacks permission for the operation (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        code: str = "access_forbidden",
+        message: str = "You do not have permission to perform this action.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code=code,
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AuthServiceUnavailableError(AppError):
+    """Raised when authentication configuration or Supabase Auth/JWKS is unavailable (HTTP 503)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Authentication verification service is temporarily unavailable.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="auth_service_unavailable",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class DatabaseServiceUnavailableError(AppError):
+    """Raised when user-scoped Supabase database access fails due to service unavailability (HTTP 503)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Database service is temporarily unavailable.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="database_service_unavailable",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
 class ValidationIssue(BaseModel):
     """Safe validation error item omitting submitted raw input values."""
 
@@ -112,8 +199,43 @@ def _build_error_payload(
 
 
 def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
-    """Registers unified, secret-safe exception handlers for HTTP, validation, and 500 errors."""
+    """Registers unified, secret-safe exception handlers for app, HTTP, validation, and 500 errors."""
     logger = get_logger()
+
+    @app.exception_handler(AppError)
+    async def handle_app_error(
+        request: Request,
+        exc: AppError,
+    ) -> JSONResponse:
+        request_id = _resolve_request_id(request)
+        if exc.status_code >= 500:
+            logger.error(
+                "AppError %s (%s) on %s %s",
+                exc.status_code,
+                exc.code,
+                request.method,
+                request.url.path,
+            )
+        else:
+            logger.info(
+                "AppError %s (%s) on %s %s",
+                exc.status_code,
+                exc.code,
+                request.method,
+                request.url.path,
+            )
+
+        headers = dict(exc.headers)
+        headers.setdefault("X-Request-ID", request_id)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=_build_error_payload(
+                code=exc.code,
+                message=exc.message,
+                request_id=request_id,
+            ),
+            headers=headers,
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(
