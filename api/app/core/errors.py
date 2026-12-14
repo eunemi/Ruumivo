@@ -119,6 +119,73 @@ class DatabaseServiceUnavailableError(AppError):
         )
 
 
+class ProjectNotFoundError(AppError):
+    """Raised when a project does not exist or is inaccessible to the caller (HTTP 404)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Project was not found.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="project_not_found",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class ProjectStateConflictError(AppError):
+    """Raised when a project lifecycle or concurrency state transition is invalid (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Project operation conflicts with the current project state.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="project_state_conflict",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class ProjectHasDependenciesError(AppError):
+    """Raised when permanent project deletion is blocked by dependent rooms or assets (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = (
+            "Project cannot be permanently deleted while it has associated rooms. "
+            "Archive the project instead."
+        ),
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="project_has_dependencies",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class InvalidProjectStatusError(AppError):
+    """Raised when a project status filter or value fails validation (HTTP 422)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Invalid project status value.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="invalid_project_status",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
 class ValidationIssue(BaseModel):
     """Safe validation error item omitting submitted raw input values."""
 
