@@ -44,8 +44,8 @@ Development follows an **incremental, feature-by-feature** strategy. Each phase 
 - **Goal:** Build the Python AI service and interactive room redesign studio.
 - **Dependencies:** Phase 2 (room photos) + resolution of AI provider, background queue, and job-status decisions.
 - **Deliverables:**
-  - **Foundation Prepared (`api/`):** Python 3.12 FastAPI core (`app/main.py`, `app/core/{config,logging,errors}.py`, `app/middleware/request_id.py`, `GET /api/v1/health`, validated `pydantic-settings` config, restricted CORS, production docs gating, isolated `.venv`, stdlib tests) with zero database, Auth, or AI client connections.
-  - **Remaining (Pending):** Supabase JWT verification, Pydantic domain schemas, async `redesign_jobs` / `redesigns` pipeline and background worker, and theme selector + comparison studio integration.
+  - **Foundation Prepared (`api/`):** Python 3.12 FastAPI core (`app/main.py`, `app/core/{config,logging,errors,security}.py`, `app/dependencies/{auth,database}.py`, `app/integrations/supabase.py`, `app/schemas/auth.py`, `app/middleware/request_id.py`), validated `pydantic-settings` config, restricted CORS, production docs gating, asymmetric JWKS / optional legacy Auth-server JWT verification, request-scoped RLS-enforced Supabase `AsyncClient`, public `GET /api/v1/health`, protected `GET /api/v1/auth/me`, deterministic isolation tests (`41/41`), and [docs/API_AUTHENTICATION.md](./API_AUTHENTICATION.md).
+  - **Remaining (Pending):** Live Supabase Auth/PostgREST verification against configured project credentials, project/room domain schemas & endpoints, async `redesign_jobs` / `redesigns` pipeline and background worker, and theme selector + comparison studio integration.
 - **Testing Checkpoint:**
   - FastAPI pytest suite (JWT auth rejection/acceptance, job creation, error handling).
   - End-to-end verification of queued -> processing -> completed redesign flow.
