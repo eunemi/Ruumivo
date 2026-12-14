@@ -88,6 +88,7 @@ Configuration loads through `app/core/config.py` using **`pydantic-settings`** (
 ## Endpoints, Authentication, CORS, Logging & Error Contract
 - **Health Endpoint:** `GET http://127.0.0.1:8000/api/v1/health` -> `{"status": "ok", "service": "ruumivo-api", "version": "0.1.0"}`
 - **Protected Identity Endpoint:** `GET http://127.0.0.1:8000/api/v1/auth/me` (requires `Authorization: Bearer <supabase_access_token>`; returns `{"user_id": "...", "role": "authenticated"}` with `Cache-Control: private, no-store`).
+- **Project Management APIs (`Authorization: Bearer` required):** `POST /api/v1/projects`, `GET /api/v1/projects` (filtered, sorted, offset-paginated, escaped literal title search), `GET /api/v1/projects/{project_id}`, `PATCH /api/v1/projects/{project_id}`, `POST /api/v1/projects/{project_id}/archive`, `POST /api/v1/projects/{project_id}/restore`, and `DELETE /api/v1/projects/{project_id}` (atomic empty-project deletion via `public.delete_empty_project`). See [docs/PROJECT_API.md](../docs/PROJECT_API.md).
 - **JWT Verification:** Verifies `ES256`/`RS256` against trusted `{SUPABASE_URL}/auth/v1/.well-known/jwks.json` (TTL cache + unknown-`kid` cooldown throttling), enforces `iss`, `aud`, `exp`, `nbf`, `iat`, UUID `sub`, and `role == "authenticated"` (rejecting `anon`, `service_role`, `is_anonymous`, `"none"`, and forbidden header params like `jku`). Legacy `HS256` tokens work only when `SUPABASE_ALLOW_LEGACY_HS256=true` via `supabase.auth.get_user(jwt)`.
 - **User-Scoped RLS Clients:** Per-request `AsyncClient` forwards `apiKey: SUPABASE_PUBLISHABLE_KEY` + user's `Authorization: Bearer` token with `auto_refresh_token=False` and `persist_session=False`.
 - **Standardized Errors:** HTTP/validation/`AppError`/`500` failures return uniform `{"error": {"code": "...", "message": "...", "request_id": "..."}}` without tokens, claims, tracebacks, or raw input leakage.
@@ -108,6 +109,6 @@ uv sync
 > **Optional Dev Tooling Note:** Packages such as `pytest`, `ruff`, and `mypy` remain uninstalled per `AGENTS.md` dependency approval rules unless explicitly approved.
 
 ## Pending Backend Milestones
-- Live Supabase Auth/PostgREST integration smoke tests once hosted dev credentials & migrations exist
-- Projects, rooms, and private room-upload EXIF/Storage pipelines (Phase 2/3)
+- Live Supabase Auth/PostgREST integration smoke tests once hosted dev credentials & migrations (including `20261214000100_safe_project_deletion.sql`) exist
+- Room Management APIs, room photograph uploads, and EXIF stripping / Storage lifecycle (Phase 2/3)
 - Redis/worker queues, AI redesign orchestration, and furniture matching (Phases 3/4)
