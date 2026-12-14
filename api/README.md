@@ -1,6 +1,6 @@
 # Ruumivo Backend API (`api/`)
 
-> **Status:** Core Infrastructure, Supabase JWT Verification & User-Scoped RLS Foundation Implemented (`0.1.0` — `CONDITIONAL PASS`). Process liveness (`GET /api/v1/health`), protected identity verification (`GET /api/v1/auth/me`), centralized Pydantic configuration, environment-gated OpenAPI docs & Bearer security schema, restricted CORS, `X-Request-ID` correlation, structured logging, sanitized error handling, and per-request RLS-scoped Supabase clients are active (`41/41` deterministic tests passing). Live Supabase Auth/PostgREST runtime execution, Redis/background workers, project/room APIs, room uploads, AI redesign orchestration, and furniture matching remain **pending** subsequent phases.
+> **Status:** Core Infrastructure, Supabase JWT/RLS Foundation & Project Management APIs Implemented (`0.1.0` — `CONDITIONAL PASS`). Process liveness (`GET /api/v1/health`), protected identity (`GET /api/v1/auth/me`), full authenticated Project Management CRUD & lifecycle APIs (`/api/v1/projects*`), centralized config, OpenAPI Bearer docs, restricted CORS, `X-Request-ID` structured logging, sanitized error envelopes, and atomic empty-project deletion SQL (`20261214000100_safe_project_deletion.sql`) are active (`55/55` deterministic tests passing). Live Supabase Auth/PostgREST runtime execution, Room Management APIs, room uploads, AI redesign orchestration, Redis workers, and furniture matching remain **pending** subsequent phases.
 
 ## Baseline Environment
 - **Python Baseline:** Python **3.12** (`requires-python = ">=3.12,<3.14"`, pinned locally in `.python-version`)
@@ -37,9 +37,16 @@ api/
 │   ├── middleware/
 │   │   ├── __init__.py
 │   │   └── request_id.py     # Pure ASGI per-request UUID4 X-Request-ID ContextVar middleware
+│   ├── repositories/
+│   │   ├── __init__.py
+│   │   └── projects.py       # RLS-scoped PostgREST project CRUD, filter/sort pagination, atomic delete RPC
 │   ├── schemas/
 │   │   ├── __init__.py
-│   │   └── auth.py           # Minimal `AuthenticatedUser` and `AuthMeResponse` models
+│   │   ├── auth.py           # Minimal `AuthenticatedUser` and `AuthMeResponse` models
+│   │   └── projects.py       # `ProjectCreate`, `ProjectUpdate`, `ProjectResponse`, `ProjectListResponse`
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── projects.py       # Project lifecycle transitions, conflict checks, safe logging
 │   └── api/
 │       ├── __init__.py
 │       └── v1/
@@ -47,23 +54,28 @@ api/
 │           ├── router.py     # Modular v1 router mounted at `API_V1_PREFIX`
 │           └── endpoints/
 │               ├── __init__.py
-│               ├── auth.py   # `GET /api/v1/auth/me` protected identity endpoint
-│               └── health.py # `GET /api/v1/health` liveness endpoint & Pydantic model
+│               ├── auth.py     # `GET /api/v1/auth/me` protected identity endpoint
+│               ├── health.py   # `GET /api/v1/health` liveness endpoint & Pydantic model
+│               └── projects.py # Authenticated `/api/v1/projects*` CRUD, archive/restore & safe delete
 └── tests/
     ├── __init__.py
-    ├── asgi_helpers.py              # Shared stdlib ASGI invocation helper
-    ├── jwt_fixtures.py              # Ephemeral ES256/HS256 test keys & MockTransport utilities
-    ├── test_auth.py                 # `/api/v1/auth/me`, OpenAPI security, cache & log redaction tests
-    ├── test_config.py               # Settings precedence, validation, Supabase checks & logging tests
-    ├── test_cors.py                 # Allowlisted origins, preflight, and blocked-origin tests
-    ├── test_errors.py               # 404/405/422/500 JSON envelopes, X-Request-ID & secret redaction tests
-    ├── test_health.py               # Metadata, configured prefix health checks, and docs visibility tests
-    ├── test_jwt_verification.py     # JWKS cache, key rotation, unknown-kid throttling & claim checks
-    ├── test_request_isolation.py    # Concurrent User A vs User B identity & RLS client isolation tests
-    └── test_supabase_integration.py # User-scoped Bearer forwarding & PostgREST error mapping tests
+    ├── asgi_helpers.py                  # Shared stdlib ASGI invocation helper
+    ├── jwt_fixtures.py                  # Ephemeral ES256/HS256 test keys & MockTransport utilities
+    ├── project_fixtures.py              # RLS-enforcing in-memory PostgREST & RPC mock harness
+    ├── test_auth.py                     # `/api/v1/auth/me`, OpenAPI security, cache & log redaction tests
+    ├── test_config.py                   # Settings precedence, validation, Supabase checks & logging tests
+    ├── test_cors.py                     # Allowlisted origins, preflight, and blocked-origin tests
+    ├── test_errors.py                   # 404/405/422/500 JSON envelopes, X-Request-ID & secret redaction tests
+    ├── test_health.py                   # Metadata, configured prefix health checks, and docs visibility tests
+    ├── test_jwt_verification.py         # JWKS cache, key rotation, unknown-kid throttling & claim checks
+    ├── test_project_authorization.py    # User A/B IDOR, anonymous blocking & concurrency isolation tests
+    ├── test_project_lifecycle.py        # PATCH updates, state transitions, archive/restore & safe delete tests
+    ├── test_projects.py                 # Create/get/list, search escaping, pagination & validation tests
+    ├── test_request_isolation.py        # Concurrent User A vs User B identity & RLS client isolation tests
+    └── test_supabase_integration.py     # User-scoped Bearer forwarding & PostgREST error mapping tests
 ```
 
-Reserved future module directories (not created prematurely): `app/services/` and `app/repositories/`.
+All core layers (`app/core/`, `app/schemas/`, `app/services/`, `app/repositories/`, `app/dependencies/`, `app/integrations/`, `app/middleware/`) are now active for Project Management.
 
 ## Configuration & Environment Precedence
 Configuration loads through `app/core/config.py` using **`pydantic-settings`** (`OS env > api/.env > defaults`). See [docs/API_AUTHENTICATION.md](../docs/API_AUTHENTICATION.md) for the complete Supabase environment matrix (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_ISSUER`, `SUPABASE_JWT_AUDIENCE`, `SUPABASE_JWT_ALGORITHMS`, `SUPABASE_ALLOW_LEGACY_HS256`).
