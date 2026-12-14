@@ -154,7 +154,72 @@ class ConfigValidationTests(unittest.TestCase):
         summary = settings.safe_summary()
         self.assertEqual(summary["app_env"], "testing")
         self.assertIsInstance(summary["cors_allowed_origins"], list)
+        self.assertFalse(summary["supabase_configured"])
+        self.assertNotIn("supabase_publishable_key", summary)
         self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", str(summary))
+
+    def test_supabase_config_validation_and_derived_issuer(self) -> None:
+        settings = get_settings(
+            env_file=None,
+            app_env="testing",
+            supabase_url="https://MyProject.supabase.co/",
+            supabase_publishable_key="sb_publishable_test_key",
+        )
+        self.assertTrue(settings.is_supabase_configured)
+        self.assertEqual(settings.supabase_url, "https://myproject.supabase.co")
+        self.assertEqual(
+            settings.resolved_supabase_jwt_issuer,
+            "https://myproject.supabase.co/auth/v1",
+        )
+        self.assertEqual(
+            settings.resolved_supabase_jwks_url,
+            "https://myproject.supabase.co/auth/v1/.well-known/jwks.json",
+        )
+
+    def test_supabase_config_rejects_partial_keys_external_issuer_and_privileged_keys(self) -> None:
+        import jwt
+
+        service_role_jwt = jwt.encode(
+            {"role": "service_role", "iss": "supabase"},
+            "ephemeral-test-hmac-secret-at-least-32-bytes",
+            algorithm="HS256",
+        )
+        invalid_supabase_cases: list[dict[str, object]] = [
+            {"supabase_url": "https://example.supabase.co"},
+            {"supabase_publishable_key": "sb_publishable_only"},
+            {
+                "supabase_url": "https://example.supabase.co",
+                "supabase_publishable_key": "sb_secret_forbidden",
+            },
+            {
+                "supabase_url": "https://example.supabase.co",
+                "supabase_publishable_key": service_role_jwt,
+            },
+            {
+                "supabase_url": "https://example.supabase.co",
+                "supabase_publishable_key": "sb_publishable_ok",
+                "supabase_jwt_issuer": "https://evil-issuer.example/auth/v1",
+            },
+            {
+                "supabase_url": "https://example.supabase.co",
+                "supabase_publishable_key": "sb_publishable_ok",
+                "supabase_jwt_algorithms": ["none"],
+            },
+            {
+                "supabase_url": "https://example.supabase.co",
+                "supabase_publishable_key": "sb_publishable_ok",
+                "supabase_jwt_algorithms": ["HS256"],
+            },
+            {
+                "app_env": "production",
+                "cors_allowed_origins": ("https://app.ruumivo.example",),
+                "supabase_url": "http://localhost:54321",
+                "supabase_publishable_key": "sb_publishable_ok",
+            },
+        ]
+        for kwargs in invalid_supabase_cases:
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValidationError):
+                get_settings(env_file=None, **kwargs)
 
 
 class StructuredLoggingTests(unittest.TestCase):
