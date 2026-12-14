@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
 SERVICE_NAME = "ruumivo-api"
@@ -40,6 +40,8 @@ class HealthResponse(BaseModel):
         "Does not check Supabase, Redis, or external AI providers."
     ),
 )
-async def get_health() -> HealthResponse:
+async def get_health(request: Request) -> HealthResponse:
     """Returns minimal unauthenticated process liveness metadata without network or DB calls."""
-    return HealthResponse()
+    app_settings = getattr(request.app.state, "settings", None)
+    resolved_version = getattr(app_settings, "app_version", API_VERSION)
+    return HealthResponse(version=resolved_version)
