@@ -25,6 +25,8 @@ _HTTP_STATUS_CODES: dict[int, str] = {
     404: "not_found",
     405: "method_not_allowed",
     409: "conflict",
+    413: "image_too_large",
+    415: "unsupported_media_type",
     422: "validation_error",
     429: "rate_limit_exceeded",
 }
