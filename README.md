@@ -64,12 +64,12 @@
 │   ├── migrations/         # Ordered forward-only DDL & RLS/grant migrations
 │   ├── tests/              # Transactional RLS & constraint verification SQL script
 │   └── seed.sql            # Deterministic development seed data for interior_styles
-├── api/                    # Python 3.12 FastAPI backend (`/api/v1/health`, `/api/v1/auth/me`, `/api/v1/projects*`)
+├── api/                    # Python 3.12 FastAPI backend (`/api/v1/health`, `/api/v1/auth/me`, `/api/v1/projects*`, `.../rooms*`)
 │   ├── pyproject.toml      # Runtime deps (fastapi, pydantic, pydantic-settings, uvicorn, supabase, pyjwt, httpx)
 │   ├── .env.example        # Documented app, CORS, and Supabase Auth/JWT environment placeholders
-│   ├── README.md           # Setup, env precedence, JWT/RLS/Project API policies, and unit test guide
+│   ├── README.md           # Setup, env precedence, JWT/RLS/Project/Room API policies, and unit test guide
 │   ├── app/                # FastAPI factory, core, dependencies, integrations, repositories, services, schemas, /api/v1
-│   └── tests/              # Isolated stdlib unittest suite (config, CORS, errors, health, JWT/JWKS, RLS, projects)
+│   └── tests/              # Isolated stdlib unittest suite (config, CORS, errors, health, JWT/JWKS, RLS, projects, rooms)
 └── web/                    # Next.js App Router frontend (TypeScript strict, Tailwind CSS v4)
     ├── .env.example        # Public Supabase environment variable placeholders
     ├── public/images/      # Local hero, styles, transformations, furniture, and CTA imagery
