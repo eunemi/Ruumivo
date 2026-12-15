@@ -11,6 +11,15 @@ from app.schemas.projects import (
     ProjectUpdate,
     SortOrder,
 )
+from app.schemas.rooms import (
+    RoomCreate,
+    RoomListResponse,
+    RoomResponse,
+    RoomSortField,
+    RoomType,
+    RoomUpdate,
+    SupportedCurrency,
+)
 
 __all__ = [
     "AuthenticatedUser",
@@ -22,5 +31,12 @@ __all__ = [
     "ProjectSortField",
     "ProjectStatus",
     "ProjectUpdate",
+    "RoomCreate",
+    "RoomListResponse",
+    "RoomResponse",
+    "RoomSortField",
+    "RoomType",
+    "RoomUpdate",
     "SortOrder",
+    "SupportedCurrency",
 ]
