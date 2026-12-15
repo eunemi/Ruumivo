@@ -223,6 +223,6 @@ The following entities belong to later phases (AI Redesign Engine, Furniture Cat
 
 ## 8. Known Limitations
 
-- **Pending Execution:** Migrations (`initial_schema`, `rls_and_grants`, `avatars_storage`, `safe_project_deletion`, `room_integrity_and_safe_ops`), `seed.sql`, and SQL verification scripts have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
+- **Pending Execution:** Migrations (`initial_schema`, `rls_and_grants`, `avatars_storage`, `safe_project_deletion`, `room_integrity_and_safe_ops`, `room_originals_storage`), `seed.sql`, and SQL verification scripts have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
 - **Placeholder Types:** [web/src/types/database.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/types/database.ts) currently remains a strict placeholder until `supabase gen types typescript` runs against an applied schema.
-- **Room Buckets Deferred:** While private `avatars` bucket SQL (`20261211000100_avatars_storage.sql`) is prepared, `original_image_path` room-upload storage buckets (`room-uploads`, `redesign-outputs`) remain deferred to the room photo upload milestone.
+- **Deferred Downstream Buckets:** While private `avatars` (`20261211000100_avatars_storage.sql`) and `room-originals` (`20261215000200_room_originals_storage.sql`) buckets are authored, `redesign-outputs` and `furniture-assets` buckets remain deferred to Phases 3–4.
