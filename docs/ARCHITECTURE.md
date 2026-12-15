@@ -83,11 +83,12 @@ Planned future entities (not yet created):
 
 ## 5. Storage & Privacy
 - **Private Avatar Storage (`avatars` Bucket — Migration Prepared):** `supabase/migrations/20261211000100_avatars_storage.sql` defines a private (`public = false`) `avatars` bucket capped at 5 MB (`image/jpeg`, `image/png`, `image/webp`) with RLS policies restricting `SELECT`, `INSERT`, and `DELETE` strictly to `{auth.uid()}/{uuid}.{ext}`. Server-side binary validation rejects SVGs/executables, verifies pixel dimensions, swaps DB references safely before removing superseded avatars, and serves short-lived signed URLs (`900s`) without `/_next/image` public caching.
-- **Future Room & Catalog Buckets (Planned):** `room-uploads`, `redesign-outputs`, and `furniture-assets` buckets remain deferred to Phases 2–4 with private room imagery strictly isolated from other assets.
+- **Private Room Originals Storage (`room-originals` Bucket — Migration Prepared):** `supabase/migrations/20261215000200_room_originals_storage.sql` defines the private (`public = false`) `room-originals` bucket (`15 MB` max, `image/jpeg` normalized outputs), revokes direct `authenticated` `UPDATE(original_image_path)` and upload/overwrite/delete rights on `room-originals` so uploads flow exclusively through FastAPI streaming limits + Pillow EXIF removal/JPEG normalization (`90` quality, `<= 2048 px`), commits `original_image_path` atomically via `service_role` CAS RPCs, and serves short-TTL signed preview URLs (`300s`). See [docs/ROOM_IMAGE_API.md](./ROOM_IMAGE_API.md).
+- **Future Generated & Catalog Buckets (Planned):** `redesign-outputs` and `furniture-assets` buckets remain deferred to Phases 3–4.
 - **EXIF Stripping:** All GPS coordinates, device identifiers, and camera metadata are stripped before persistent storage or external AI API transmission.
 - **Short-Lived Signed URLs:** Images are served via short-TTL signed URLs generated only after verifying project ownership.
-- **Deletion Hygiene:** Deleting a room or project deletes both database rows and underlying storage objects.
-- **Secrets Isolation:** `SUPABASE_SERVICE_ROLE_KEY` (or secret API keys) and external AI provider keys live strictly in server-side/backend environment variables and are never placed in `NEXT_PUBLIC_*` variables or imported into browser bundles.
+- **Deletion Hygiene:** Deleting a room photo clears the reference and deletes the single storage object safely; deferred reconciliation for rare failed cleanup operations awaits Phase 3 background workers.
+- **Secrets Isolation:** `SUPABASE_SECRET_KEY` (server-side FastAPI storage/CAS only) and future AI provider keys live strictly in server-side/backend environment variables and are never placed in `NEXT_PUBLIC_*` variables or imported into browser bundles.
 
 ## 6. Background Job Architecture
 - AI redesign generation and catalog matching are long-running operations and must not block HTTP request threads.
