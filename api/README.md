@@ -58,13 +58,14 @@ api/
 │       ├── __init__.py
 │       └── v1/
 │           ├── __init__.py
-│           ├── router.py     # Modular v1 router mounted at `API_V1_PREFIX`
+│           ├── router.py       # Modular v1 router mounted at `API_V1_PREFIX`
 │           └── endpoints/
 │               ├── __init__.py
-│               ├── auth.py     # `GET /api/v1/auth/me` protected identity endpoint
-│               ├── health.py   # `GET /api/v1/health` liveness endpoint & Pydantic model
-│               ├── projects.py # Authenticated `/api/v1/projects*` CRUD, archive/restore & safe delete
-│               └── rooms.py    # Authenticated `/api/v1/projects/{project_id}/rooms*` CRUD & safe delete
+│               ├── auth.py        # `GET /api/v1/auth/me` protected identity endpoint
+│               ├── health.py      # `GET /api/v1/health` liveness endpoint & Pydantic model
+│               ├── projects.py    # Authenticated `/api/v1/projects*` CRUD, archive/restore & safe delete
+│               ├── room_images.py # Authenticated `/api/v1/projects/{project_id}/rooms/{room_id}/image`
+│               └── rooms.py       # Authenticated `/api/v1/projects/{project_id}/rooms*` CRUD & safe delete
 └── tests/
     ├── __init__.py
     ├── asgi_helpers.py                  # Shared stdlib ASGI invocation helper
