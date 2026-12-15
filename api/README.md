@@ -78,6 +78,8 @@ api/
     ├── test_cors.py                     # Allowlisted origins, preflight, and blocked-origin tests
     ├── test_errors.py                   # 404/405/422/500 JSON envelopes, X-Request-ID & secret redaction tests
     ├── test_health.py                   # Metadata, configured prefix health checks, and docs visibility tests
+    ├── test_image_lifecycle.py          # Failure compensation, concurrent replace/delete & archive lock tests
+    ├── test_image_validation.py         # Format decoding, bomb caps, EXIF stripping & resizing tests
     ├── test_jwt_verification.py         # JWKS cache, key rotation, unknown-kid throttling & claim checks
     ├── test_project_authorization.py    # User A/B IDOR, anonymous blocking & concurrency isolation tests
     ├── test_project_lifecycle.py        # PATCH updates, state transitions, archive/restore & safe delete tests
