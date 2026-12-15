@@ -93,15 +93,15 @@ api/
     └── test_supabase_integration.py     # User-scoped Bearer forwarding & PostgREST error mapping tests
 ```
 
-All core layers (`app/core/`, `app/schemas/`, `app/services/`, `app/repositories/`, `app/dependencies/`, `app/integrations/`, `app/middleware/`) are now active for Project Management and Room Management.
+All core layers (`app/core/`, `app/schemas/`, `app/services/`, `app/repositories/`, `app/dependencies/`, `app/integrations/`, `app/middleware/`) are now active for Project Management, Room Management, and Room Photograph Storage.
 
 ## Configuration & Environment Precedence
-Configuration loads through `app/core/config.py` using **`pydantic-settings`** (`OS env > api/.env > defaults`). See [docs/API_AUTHENTICATION.md](../docs/API_AUTHENTICATION.md) for the complete Supabase environment matrix (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_ISSUER`, `SUPABASE_JWT_AUDIENCE`, `SUPABASE_JWT_ALGORITHMS`, `SUPABASE_ALLOW_LEGACY_HS256`).
+Configuration loads through `app/core/config.py` using **`pydantic-settings`** (`OS env > api/.env > defaults`). See [docs/API_AUTHENTICATION.md](../docs/API_AUTHENTICATION.md) for the complete Supabase environment matrix (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_ISSUER`, `SUPABASE_JWT_AUDIENCE`, `SUPABASE_JWT_ALGORITHMS`, `SUPABASE_ALLOW_LEGACY_HS256`, and `ROOM_*` upload limits).
 
 - **Production Hardening Rules:** Starting with `APP_ENV=production` rejects `APP_DEBUG=true`, rejects `API_DOCS_ENABLED=true` (and auto-disables `/docs`, `/redoc`, `/openapi.json`), requires non-empty `https://` non-loopback `CORS_ALLOWED_ORIGINS`, and requires `https://` non-loopback `SUPABASE_URL` when Supabase is configured.
-- **Liveness Independence:** `GET /api/v1/health` remains operational (`200`) even when Supabase environment variables are absent; protected routes fail closed (`503 auth_service_unavailable`).
+- **Liveness Independence:** `GET /api/v1/health` remains operational (`200`) even when Supabase environment variables are absent; protected routes fail closed (`503 auth_service_unavailable`), and room image storage routes fail closed (`503 storage_service_unavailable`) if `SUPABASE_SECRET_KEY` is omitted.
 
-> **Deferred Integration Variables:** `REDIS_URL`, worker broker keys, and AI provider API keys remain excluded until Phases 2/3. Never place `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_JWT_SECRET` in ordinary user-facing FastAPI configuration.
+> **Deferred Integration Variables:** `REDIS_URL`, worker broker keys, and AI provider API keys remain excluded until Phase 3/4. Keep `SUPABASE_SECRET_KEY` strictly in server-side `api/.env` (never in client/Next.js `NEXT_PUBLIC_*` bundles), and never substitute `SUPABASE_SERVICE_ROLE_KEY` into `SUPABASE_PUBLISHABLE_KEY`.
 
 ## Endpoints, Authentication, CORS, Logging & Error Contract
 - **Health Endpoint:** `GET http://127.0.0.1:8000/api/v1/health` -> `{"status": "ok", "service": "ruumivo-api", "version": "0.1.0"}`
