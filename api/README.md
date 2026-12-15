@@ -50,8 +50,10 @@ api/
 │   │   └── rooms.py          # `RoomCreate`, `RoomUpdate`, `RoomResponse`, `RoomListResponse` (`Decimal` budget rules)
 │   ├── services/
 │   │   ├── __init__.py
-│   │   ├── projects.py       # Project lifecycle transitions, conflict checks, safe logging
-│   │   └── rooms.py          # Parent project ownership/archive checks, combined budget & historical style rules
+│   │   ├── image_processing.py # Bounded multipart stream, Pillow decoding, EXIF strip & JPEG normalization
+│   │   ├── projects.py         # Project lifecycle transitions, conflict checks, safe logging
+│   │   ├── room_images.py      # Room photograph upload/preview/replacement/delete orchestration & cleanup
+│   │   └── rooms.py            # Parent project ownership/archive checks, combined budget & historical style rules
 │   └── api/
 │       ├── __init__.py
 │       └── v1/
