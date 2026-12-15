@@ -39,9 +39,23 @@ BEGIN
   VALUES (v_proj_a, 'Empty Room', 'living_room')
   RETURNING id INTO v_room_empty;
 
-  INSERT INTO public.rooms (project_id, name, room_type, original_image_path)
-  VALUES (v_proj_a, 'Photo Room', 'bedroom', 'room-uploads/sample.jpg')
+  INSERT INTO public.rooms (project_id, name, room_type)
+  VALUES (v_proj_a, 'Photo Room', 'bedroom')
   RETURNING id INTO v_room_photo;
+
+  -- Simulate FastAPI trusted image reference attachment via service_role RPC contract
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user_a::text, 'role', 'service_role')::text, true);
+  PERFORM public.set_room_original_image_path(
+    v_user_a,
+    v_proj_a,
+    v_room_photo,
+    v_user_a::text || '/' || v_proj_a::text || '/' || v_room_photo::text || '/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg',
+    NULL
+  );
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user_a::text, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
 
   INSERT INTO public.rooms (project_id, name, room_type)
   VALUES (v_proj_a_arch, 'Frozen Room', 'kitchen')
