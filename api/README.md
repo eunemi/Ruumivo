@@ -4,8 +4,8 @@
 
 ## Baseline Environment
 - **Python Baseline:** Python **3.12** (`requires-python = ">=3.12,<3.14"`, pinned locally in `.python-version`)
-- **Runtime Packages (`uv.lock` — `39` total packages):**
-  - `fastapi==0.168.0`, `uvicorn==0.56.0`, `pydantic==2.14.4`, `pydantic-settings==2.16.4` (`python-dotenv==1.2.4`)
+- **Runtime Packages (`uv.lock` — `41` total packages):**
+  - `fastapi==0.168.0`, `uvicorn==0.56.0`, `pydantic==2.14.4`, `pydantic-settings==2.16.4` (`python-dotenv==1.2.4`), `python-multipart==0.0.34`, `pillow==13.0.0`
   - `supabase==2.34.1` (`supabase-auth`, `postgrest`, `storage3`, `realtime`, `supabase-functions`)
   - `pyjwt[crypto]==2.15.1` (`cryptography==51.0.1`) and `httpx==0.28.1`
 - **Virtual Environment:** Isolated inside `api/.venv/` (excluded from Git via root `.gitignore`)
