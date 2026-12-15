@@ -186,6 +186,80 @@ class InvalidProjectStatusError(AppError):
         )
 
 
+class RoomNotFoundError(AppError):
+    """Raised when a requested room does not exist or is not visible to the caller (HTTP 404)."""
+
+    def __init__(self, *, message: str = "Room was not found.") -> None:
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="room_not_found",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class RoomHasDependenciesError(AppError):
+    """Raised when room deletion is blocked by linked media or dependent assets (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = (
+            "Room cannot be deleted while it has uploaded room photos or associated assets."
+        ),
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="room_has_dependencies",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class InvalidRoomTypeError(AppError):
+    """Raised when a room type query filter or value fails validation (HTTP 422)."""
+
+    def __init__(self, *, message: str = "Invalid room type value.") -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="invalid_room_type",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class InvalidBudgetRangeError(AppError):
+    """Raised when merged or submitted room budget bounds violate min/max rules (HTTP 422)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "budget_max must be greater than or equal to budget_min.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="invalid_budget_range",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class InvalidInteriorStyleError(AppError):
+    """Raised when a preferred_style_id does not reference an active interior style (HTTP 422)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Selected interior style does not exist or is not active.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="invalid_interior_style",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
 class ValidationIssue(BaseModel):
     """Safe validation error item omitting submitted raw input values."""
 
