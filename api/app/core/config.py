@@ -36,6 +36,7 @@ _LOG_LEVEL_MAP: dict[LogLevel, int] = {
 
 _LOCAL_HOSTNAMES = frozenset({"localhost", "127.0.0.1", "0.0.0.0", "::1"})
 _API_PREFIX_RE = re.compile(r"^/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$")
+_BUCKET_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$")
 _HOSTNAME_RE = re.compile(
     r"^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
     r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
@@ -214,6 +215,26 @@ def _ensure_not_service_role_key(key: str) -> None:
         )
 
 
+def _ensure_is_server_secret_key(key: str) -> None:
+    """Rejects public anon/publishable keys mistakenly placed in SUPABASE_SECRET_KEY."""
+    if key.startswith("sb_publishable_"):
+        raise ValueError(
+            "SUPABASE_SECRET_KEY must not contain a public publishable key ('sb_publishable_*')."
+        )
+    parts = key.split(".")
+    if len(parts) != 3:
+        return
+    try:
+        padded = parts[1] + "=" * (-len(parts[1]) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return
+    if isinstance(payload, dict) and payload.get("role") in ("anon", "authenticated"):
+        raise ValueError(
+            "SUPABASE_SECRET_KEY must not contain an unprivileged anon or user JWT."
+        )
+
+
 class Settings(BaseSettings):
     """Typed application settings loaded with OS environment > .env > defaults precedence."""
 
@@ -240,7 +261,9 @@ class Settings(BaseSettings):
 
     # Supabase authentication & user-scoped database settings (optional for unauthenticated /health)
     supabase_url: str | None = Field(default=None)
-    supabase_publishable_key: str | None = Field(default=None)
+    supabase_publishable_key: str | None = Field(default=None, repr=False)
+    # Strictly isolated server-side Supabase Storage/RPC credential (NEVER expose to frontend/client bundles).
+    supabase_secret_key: str | None = Field(default=None, repr=False)
     supabase_jwt_issuer: str | None = Field(default=None)
     supabase_jwt_audience: str = Field(default="authenticated", min_length=1, max_length=120)
     supabase_jwt_algorithms: Annotated[tuple[str, ...], NoDecode] = Field(
@@ -251,6 +274,16 @@ class Settings(BaseSettings):
     supabase_jwks_refresh_cooldown_seconds: int = Field(default=60, ge=5, le=3600)
     supabase_jwt_clock_skew_seconds: int = Field(default=5, ge=0, le=30)
     supabase_http_timeout_seconds: float = Field(default=5.0, ge=1.0, le=30.0)
+
+    # Room photograph upload, image normalization & private Storage defaults
+    room_originals_bucket: str = Field(default="room-originals", min_length=3, max_length=63)
+    room_image_max_bytes: int = Field(default=15 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
+    room_image_min_dimension: int = Field(default=256, ge=64, le=2048)
+    room_image_max_dimension: int = Field(default=8192, ge=512, le=16384)
+    room_image_max_pixels: int = Field(default=32_000_000, ge=65_536, le=100_000_000)
+    room_image_output_max_dimension: int = Field(default=2048, ge=256, le=4096)
+    room_image_jpeg_quality: int = Field(default=90, ge=50, le=98)
+    room_image_signed_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
 
     @field_validator("app_name", mode="before")
     @classmethod
@@ -330,6 +363,29 @@ class Settings(BaseSettings):
         _ensure_not_service_role_key(cleaned)
         return cleaned
 
+    @field_validator("supabase_secret_key", mode="before")
+    @classmethod
+    def _validate_supabase_secret_key(cls, value: Any) -> str | None:
+        cleaned = _normalize_optional_str(value)
+        if cleaned is None:
+            return None
+        if any(ch.isspace() for ch in cleaned):
+            raise ValueError("SUPABASE_SECRET_KEY must not contain whitespace.")
+        _ensure_is_server_secret_key(cleaned)
+        return cleaned
+
+    @field_validator("room_originals_bucket", mode="before")
+    @classmethod
+    def _validate_room_originals_bucket(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            if not _BUCKET_NAME_RE.fullmatch(cleaned):
+                raise ValueError(
+                    "ROOM_ORIGINALS_BUCKET must use lowercase letters, digits, and hyphens (3-63 chars)."
+                )
+            return cleaned
+        return value
+
     @field_validator("supabase_jwt_issuer", mode="before")
     @classmethod
     def _validate_supabase_jwt_issuer(cls, value: Any) -> str | None:
@@ -358,6 +414,21 @@ class Settings(BaseSettings):
         if bool(self.supabase_url) != bool(self.supabase_publishable_key):
             raise ValueError(
                 "SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must both be set when configuring Supabase."
+            )
+
+        if self.supabase_secret_key is not None and not self.is_supabase_configured:
+            raise ValueError(
+                "SUPABASE_SECRET_KEY requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to be configured."
+            )
+
+        if self.room_image_max_dimension < self.room_image_min_dimension:
+            raise ValueError(
+                "ROOM_IMAGE_MAX_DIMENSION must be greater than or equal to ROOM_IMAGE_MIN_DIMENSION."
+            )
+
+        if self.room_image_output_max_dimension < self.room_image_min_dimension:
+            raise ValueError(
+                "ROOM_IMAGE_OUTPUT_MAX_DIMENSION must be greater than or equal to ROOM_IMAGE_MIN_DIMENSION."
             )
 
         if self.supabase_jwt_issuer is not None:
@@ -446,6 +517,11 @@ class Settings(BaseSettings):
         return bool(self.supabase_url and self.supabase_publishable_key)
 
     @property
+    def is_storage_admin_configured(self) -> bool:
+        """Indicates whether server-only Supabase Storage credential is configured."""
+        return bool(self.is_supabase_configured and self.supabase_secret_key)
+
+    @property
     def resolved_supabase_jwt_issuer(self) -> str | None:
         """Returns validated Supabase Auth issuer URI for configured project tokens."""
         if not self.supabase_url:
@@ -472,6 +548,7 @@ class Settings(BaseSettings):
             "api_docs_enabled": self.api_docs_enabled,
             "cors_allowed_origins": list(self.cors_allowed_origins),
             "supabase_configured": self.is_supabase_configured,
+            "supabase_storage_admin_configured": self.is_storage_admin_configured,
             "supabase_jwt_audience": self.supabase_jwt_audience,
             "supabase_jwt_algorithms": list(self.supabase_jwt_algorithms),
             "supabase_allow_legacy_hs256": self.supabase_allow_legacy_hs256,
