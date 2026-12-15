@@ -66,6 +66,7 @@ api/
     ├── asgi_helpers.py                  # Shared stdlib ASGI invocation helper
     ├── jwt_fixtures.py                  # Ephemeral ES256/HS256 test keys & MockTransport utilities
     ├── project_fixtures.py              # RLS-enforcing in-memory PostgREST & RPC mock harness
+    ├── room_fixtures.py                 # RLS-enforcing rooms, interior_styles & safe-delete RPC mock harness
     ├── test_auth.py                     # `/api/v1/auth/me`, OpenAPI security, cache & log redaction tests
     ├── test_config.py                   # Settings precedence, validation, Supabase checks & logging tests
     ├── test_cors.py                     # Allowlisted origins, preflight, and blocked-origin tests
