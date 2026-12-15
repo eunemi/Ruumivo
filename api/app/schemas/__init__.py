@@ -11,6 +11,10 @@ from app.schemas.projects import (
     ProjectUpdate,
     SortOrder,
 )
+from app.schemas.room_images import (
+    RoomImageUploadResponse,
+    RoomImageUrlResponse,
+)
 from app.schemas.rooms import (
     RoomCreate,
     RoomListResponse,
@@ -32,6 +36,8 @@ __all__ = [
     "ProjectStatus",
     "ProjectUpdate",
     "RoomCreate",
+    "RoomImageUploadResponse",
+    "RoomImageUrlResponse",
     "RoomListResponse",
     "RoomResponse",
     "RoomSortField",
