@@ -180,8 +180,9 @@ Migration `supabase/migrations/20261210000200_rls_and_grants.sql` enables RLS on
 - `supabase/migrations/20261210000200_rls_and_grants.sql` — RLS enablement, privilege revocations/grants, and ownership policies.
 - `supabase/migrations/20261211000100_avatars_storage.sql` — private `avatars` storage bucket (`5 MB`, `image/jpeg`, `image/png`, `image/webp`) and per-user `{auth.uid()}/{uuid}.{ext}` RLS policies (`SELECT`, `INSERT`, `DELETE`).
 - `supabase/migrations/20261214000100_safe_project_deletion.sql` — atomic `SECURITY INVOKER` `public.delete_empty_project(UUID)` RPC preventing concurrent room creation cascades during project deletion.
+- `supabase/migrations/20261215000100_room_integrity_and_safe_ops.sql` — `public.enforce_room_project_lifecycle()` trigger (blocking room mutations while parent project `status = 'archived'` and enforcing immutable `project_id`) plus atomic `SECURITY INVOKER` `public.delete_eligible_room(UUID, UUID)` RPC checking uploaded photo dependencies.
 - `supabase/seed.sql` — idempotent (`ON CONFLICT (slug) DO NOTHING`) development seed data for 24 `interior_styles` across `Indian` (7), `International` (10), and `Aesthetic` (7), with `image_path = NULL` until storage buckets and brand imagery are provisioned.
-- `supabase/tests/{rls_verification,avatar_storage_verification,project_deletion_verification}.sql` — transactional verification scripts (rolling back cleanly via `ROLLBACK`) checking `anon`, User A, User B cross-tenant isolation, ownership immutability, safe empty-project deletion, and FK integrity.
+- `supabase/tests/{rls_verification,avatar_storage_verification,project_deletion_verification,room_integrity_verification}.sql` — transactional verification scripts (rolling back cleanly via `ROLLBACK`) checking `anon`, User A, User B cross-tenant isolation, ownership immutability, safe project/room deletion, archived-project room mutation locks, and FK integrity.
 
 ### 6.2 Execution Commands (Requires Authorized Supabase CLI + Local/Dev DB)
 1. **Install/verify Supabase CLI (requires owner approval before installation)** and start local Supabase stack (`supabase start`).
