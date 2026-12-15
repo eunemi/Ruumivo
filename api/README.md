@@ -44,10 +44,12 @@ api/
 │   ├── schemas/
 │   │   ├── __init__.py
 │   │   ├── auth.py           # Minimal `AuthenticatedUser` and `AuthMeResponse` models
-│   │   └── projects.py       # `ProjectCreate`, `ProjectUpdate`, `ProjectResponse`, `ProjectListResponse`
+│   │   ├── projects.py       # `ProjectCreate`, `ProjectUpdate`, `ProjectResponse`, `ProjectListResponse`
+│   │   └── rooms.py          # `RoomCreate`, `RoomUpdate`, `RoomResponse`, `RoomListResponse` (`Decimal` budget rules)
 │   ├── services/
 │   │   ├── __init__.py
-│   │   └── projects.py       # Project lifecycle transitions, conflict checks, safe logging
+│   │   ├── projects.py       # Project lifecycle transitions, conflict checks, safe logging
+│   │   └── rooms.py          # Parent project ownership/archive checks, combined budget & historical style rules
 │   └── api/
 │       ├── __init__.py
 │       └── v1/
