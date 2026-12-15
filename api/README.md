@@ -33,7 +33,8 @@ api/
 │   │   └── database.py       # Request-scoped RLS `AsyncClient` dependency (`get_user_supabase_client`)
 │   ├── integrations/
 │   │   ├── __init__.py
-│   │   └── supabase.py       # Neutral HTTP pool, isolated `AsyncClient` factories, `fetch_own_profile`
+│   │   ├── storage.py        # Private `room-originals` upload/signed URL/delete gateway & DB CAS RPCs
+│   │   └── supabase.py       # Neutral HTTP pool, isolated user & server Storage `AsyncClient` factories
 │   ├── middleware/
 │   │   ├── __init__.py
 │   │   └── request_id.py     # Pure ASGI per-request UUID4 X-Request-ID ContextVar middleware
