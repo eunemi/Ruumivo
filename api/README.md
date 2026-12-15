@@ -15,7 +15,7 @@
 api/
 ├── .env.example              # Non-secret environment template and defaults
 ├── .python-version           # Baseline Python 3.12 marker
-├── pyproject.toml            # Runtime dependencies + uv.lock (39 packages)
+├── pyproject.toml            # Runtime dependencies + uv.lock (41 packages)
 ├── uv.lock                   # Reproducible resolved lockfile
 ├── README.md                 # Backend setup, configuration, security, and test guide
 ├── app/
