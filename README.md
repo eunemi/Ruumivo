@@ -89,6 +89,7 @@
 - [docs/API_AUTHENTICATION.md](./docs/API_AUTHENTICATION.md) — FastAPI Supabase JWT verification, JWKS caching, RLS database access, and error contract
 - [docs/PROJECT_API.md](./docs/PROJECT_API.md) — Project Management REST endpoints, lifecycle transitions, search/pagination, and atomic safe deletion
 - [docs/ROOM_API.md](./docs/ROOM_API.md) — Room Management REST endpoints, Decimal budgets, active style validation, archived protection, and atomic safe deletion
+- [docs/ROOM_IMAGE_API.md](./docs/ROOM_IMAGE_API.md) — Private `room-originals` storage architecture, Pillow EXIF removal & normalization, signed URLs, CAS concurrency & frontend contract
 - [docs/AUTHENTICATION.md](./docs/AUTHENTICATION.md) — Supabase SSR auth flows, proxy cookie refresh, recovery verification, and dashboard settings
 - [docs/AUTH_SECURITY_AUDIT.md](./docs/AUTH_SECURITY_AUDIT.md) — Security audit findings, hardening fixes, acceptance checklist, and launch blockers
 - [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Initial PostgreSQL schema, ERD, foreign key behavior, RLS policy matrix, and migration instructions
