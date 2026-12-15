@@ -92,6 +92,6 @@ Versioned forward-only migration [supabase/migrations/20261215000100_room_integr
 ---
 
 ## 6. Deferred Future Work
-- Room photograph upload/signed URL pipeline & EXIF metadata stripping (`room-uploads` bucket)
+- Room image upload, EXIF stripping, signed preview URLs (`300s`), and atomic replacement/removal endpoints are now implemented separately via `room-originals` — see [docs/ROOM_IMAGE_API.md](./ROOM_IMAGE_API.md) (`20261215000200_room_originals_storage.sql` also locks `original_image_path` against direct client `UPDATE`s).
 - AI redesign job orchestration & `redesigns` table endpoints (`Phase 3`)
 - Furniture matching and frontend `/studio` & `/projects/[id]` integration
