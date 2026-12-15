@@ -169,7 +169,7 @@ Migration `supabase/migrations/20261210000200_rls_and_grants.sql` enables RLS on
 | `public.profiles` | None | `SELECT`, `UPDATE (full_name, avatar_path, preferred_currency, preferred_locale)` | `(SELECT auth.uid()) = id`; `id` & `created_at` immutable | Bypasses RLS only inside trusted server/backend processes |
 | `public.interior_styles` | `SELECT` | `SELECT` | `is_active = true` only; inactive rows hidden | Managed via migrations or trusted admin backend |
 | `public.projects` | None | `SELECT`, `INSERT`, `UPDATE (title, description, status)`, `DELETE` | `(SELECT auth.uid()) = user_id`; `user_id` immutable on update | Trusted backend operations |
-| `public.rooms` | None | `SELECT`, `INSERT`, `UPDATE (project_id, name, room_type, original_image_path, preferred_style_id, budget_min, budget_max, currency, design_notes)`, `DELETE` | `EXISTS (SELECT 1 FROM public.projects p WHERE p.id = rooms.project_id AND p.user_id = (SELECT auth.uid()))` in both `USING` and `WITH CHECK` | Trusted backend operations |
+| `public.rooms` | None | `SELECT`, `INSERT` (`original_image_path IS NULL`), `UPDATE (project_id, name, room_type, preferred_style_id, budget_min, budget_max, currency, design_notes)`, `DELETE` | `EXISTS (SELECT 1 FROM public.projects p WHERE p.id = rooms.project_id AND p.user_id = (SELECT auth.uid()))`; `original_image_path` mutations gated strictly to FastAPI -> `service_role` CAS RPCs | Trusted backend operations (`set_room_original_image_path`, `clear_room_original_image_path`) |
 
 ---
 
