@@ -59,7 +59,8 @@ api/
 │               ├── __init__.py
 │               ├── auth.py     # `GET /api/v1/auth/me` protected identity endpoint
 │               ├── health.py   # `GET /api/v1/health` liveness endpoint & Pydantic model
-│               └── projects.py # Authenticated `/api/v1/projects*` CRUD, archive/restore & safe delete
+│               ├── projects.py # Authenticated `/api/v1/projects*` CRUD, archive/restore & safe delete
+│               └── rooms.py    # Authenticated `/api/v1/projects/{project_id}/rooms*` CRUD & safe delete
 └── tests/
     ├── __init__.py
     ├── asgi_helpers.py                  # Shared stdlib ASGI invocation helper
