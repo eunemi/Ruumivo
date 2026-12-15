@@ -83,7 +83,7 @@ api/
     └── test_supabase_integration.py     # User-scoped Bearer forwarding & PostgREST error mapping tests
 ```
 
-All core layers (`app/core/`, `app/schemas/`, `app/services/`, `app/repositories/`, `app/dependencies/`, `app/integrations/`, `app/middleware/`) are now active for Project Management.
+All core layers (`app/core/`, `app/schemas/`, `app/services/`, `app/repositories/`, `app/dependencies/`, `app/integrations/`, `app/middleware/`) are now active for Project Management and Room Management.
 
 ## Configuration & Environment Precedence
 Configuration loads through `app/core/config.py` using **`pydantic-settings`** (`OS env > api/.env > defaults`). See [docs/API_AUTHENTICATION.md](../docs/API_AUTHENTICATION.md) for the complete Supabase environment matrix (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_ISSUER`, `SUPABASE_JWT_AUDIENCE`, `SUPABASE_JWT_ALGORITHMS`, `SUPABASE_ALLOW_LEGACY_HS256`).
