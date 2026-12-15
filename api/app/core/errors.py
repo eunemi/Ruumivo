@@ -262,6 +262,134 @@ class InvalidInteriorStyleError(AppError):
         )
 
 
+class ImageTooLargeError(AppError):
+    """Raised when an uploaded room photograph exceeds configured byte limits (HTTP 413)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Uploaded photograph exceeds maximum allowed file size.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            code="image_too_large",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class UnsupportedImageFormatError(AppError):
+    """Raised when decoded image format is unsupported (HTTP 415)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Only JPEG, PNG, and WebP photographs are supported.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            code="unsupported_image_format",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class InvalidImageContentError(AppError):
+    """Raised when uploaded bytes are empty, corrupted, truncated, animated, or unsafe (HTTP 422)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Uploaded file is not a valid readable room photograph.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="invalid_image_content",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class InvalidImageDimensionsError(AppError):
+    """Raised when image dimensions or decoded pixel count violate bounds (HTTP 422)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Image dimensions are outside permitted resolution bounds.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="invalid_image_dimensions",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class RoomImageNotFoundError(AppError):
+    """Raised when a room has no uploaded photograph or the image cannot be found (HTTP 404)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Room photograph was not found.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="room_image_not_found",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class ImageStateConflictError(AppError):
+    """Raised when concurrent replacement or removal conflicts with active room state (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Room photograph changed concurrently; retry request.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="image_state_conflict",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class ImageUploadFailedError(AppError):
+    """Raised when uploading a normalized photograph to private storage fails safely (HTTP 503)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Unable to store room photograph right now.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="image_upload_failed",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class StorageServiceUnavailableError(AppError):
+    """Raised when private room storage configuration or connectivity is unavailable (HTTP 503)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Room image storage service is temporarily unavailable.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="storage_service_unavailable",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
 class ValidationIssue(BaseModel):
     """Safe validation error item omitting submitted raw input values."""
 
