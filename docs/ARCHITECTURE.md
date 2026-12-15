@@ -109,5 +109,5 @@ The following decisions require alignment before scaffolding backend services or
 3. **Background Queue Technology:** Celery + Redis vs. Dramatiq vs. cloud-native task queue (e.g., Cloud Tasks) vs. Postgres-backed worker.
 4. **Job Status Delivery:** Short-interval polling vs. Supabase Realtime vs. Server-Sent Events (SSE).
 5. **Furniture Catalog Source & Matching:** Seeded curated catalog vs. affiliate/retailer APIs vs. hybrid; matching via `pgvector` visual embeddings vs. structured metadata.
-6. **Upload Path:** Client-to-Supabase signed upload (followed by async EXIF strip) vs. FastAPI-proxied upload (synchronous EXIF strip before storage).
+6. **Upload Path (Resolved for Room Originals):** FastAPI-proxied multipart upload (`POST /api/v1/projects/{project_id}/rooms/{room_id}/image`) with synchronous Pillow decoding, EXIF stripping, JPEG normalization, private Storage upload (`room-originals`), and atomic `service_role` DB CAS commit ([docs/ROOM_IMAGE_API.md](./ROOM_IMAGE_API.md)).
 7. **Hosting Targets:** Deployment platforms for Next.js, FastAPI, worker/Redis, and Supabase (cloud vs. local CLI for dev).
