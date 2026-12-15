@@ -129,6 +129,5 @@ uv sync
 > **Optional Dev Tooling Note:** Packages such as `pytest`, `ruff`, and `mypy` remain uninstalled per `AGENTS.md` dependency approval rules unless explicitly approved.
 
 ## Pending Backend Milestones
-- Live Supabase Auth/PostgREST integration smoke tests once hosted dev credentials & migrations (`20261214000100_safe_project_deletion.sql`, `20261215000100_room_integrity_and_safe_ops.sql`) exist
-- Room photograph uploads, signed URL issuance, and EXIF stripping / Storage lifecycle (Phase 2/3)
-- Redis/worker queues, AI redesign orchestration, and furniture matching (Phases 3/4)
+- Live Supabase Auth/PostgREST/Storage integration smoke tests once hosted dev credentials & migrations (`20261214000100_safe_project_deletion.sql`, `20261215000100_room_integrity_and_safe_ops.sql`, `20261215000200_room_originals_storage.sql`) exist
+- Deferred orphaned-object reconciliation worker, Redis queues, AI redesign orchestration, and furniture matching (Phases 3/4)
