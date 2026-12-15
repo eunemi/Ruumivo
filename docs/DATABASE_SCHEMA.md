@@ -124,7 +124,7 @@ Individual space belonging to a project with optional target budget, style prefe
 | `project_id` | `UUID` | No | — | `REFERENCES public.projects(id) ON DELETE CASCADE` |
 | `name` | `TEXT` | No | — | Trimmed `1..120` chars |
 | `room_type` | `TEXT` | No | — | `IN ('living_room', 'bedroom', 'kitchen', 'dining_room', 'home_office', 'bathroom', 'balcony', 'other')` |
-| `original_image_path` | `TEXT` | Yes | `NULL` | Private storage object key inside `room-uploads` (`1..512` chars, no `..`, no leading `/`, no `http(s)://`) |
+| `original_image_path` | `TEXT` | Yes | `NULL` | Private storage object key inside `room-originals` (`{user_id}/{project_id}/{room_id}/{uuid}.jpg`, `1..512` chars, no `..`, no leading `/`, no `http(s)://`) |
 | `preferred_style_id` | `UUID` | Yes | `NULL` | `REFERENCES public.interior_styles(id) ON DELETE RESTRICT` |
 | `budget_min` | `NUMERIC(12, 2)` | Yes | `NULL` | `>= 0` |
 | `budget_max` | `NUMERIC(12, 2)` | Yes | `NULL` | `>= 0`, and `budget_max >= budget_min` when both set |
