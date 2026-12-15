@@ -12,6 +12,7 @@ from app.core.errors import (
     AuthenticationError,
     AuthServiceUnavailableError,
     DatabaseServiceUnavailableError,
+    StorageServiceUnavailableError,
 )
 from app.core.logging import get_logger
 
@@ -84,6 +85,30 @@ async def create_user_supabase_client(
         postgrest_client_retry=False,
     )
     return await AsyncClient.create(supabase_url, publishable_key, options=options)
+
+
+async def create_storage_admin_supabase_client(
+    settings: Settings,
+    *,
+    http_client: httpx.AsyncClient | None = None,
+) -> AsyncClient:
+    """Creates an isolated server-only Supabase AsyncClient for trusted room image storage/CAS ops.
+
+    Must ONLY be invoked after caller JWT authentication and RLS project/room ownership checks pass.
+    Never used for general user reads/writes or exposed to browser clients.
+    """
+    if not settings.is_storage_admin_configured or not settings.supabase_url or not settings.supabase_secret_key:
+        raise StorageServiceUnavailableError(
+            message="Room photograph storage service is not configured."
+        )
+    options = AsyncClientOptions(
+        auto_refresh_token=False,
+        persist_session=False,
+        httpx_client=http_client,
+        postgrest_client_timeout=settings.supabase_http_timeout_seconds,
+        postgrest_client_retry=False,
+    )
+    return await AsyncClient.create(settings.supabase_url, settings.supabase_secret_key, options=options)
 
 
 async def fetch_own_profile(
