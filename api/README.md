@@ -39,7 +39,8 @@ api/
 │   │   └── request_id.py     # Pure ASGI per-request UUID4 X-Request-ID ContextVar middleware
 │   ├── repositories/
 │   │   ├── __init__.py
-│   │   └── projects.py       # RLS-scoped PostgREST project CRUD, filter/sort pagination, atomic delete RPC
+│   │   ├── projects.py       # RLS-scoped PostgREST project CRUD, filter/sort pagination, atomic delete RPC
+│   │   └── rooms.py          # RLS-scoped PostgREST room CRUD, filter/sort pagination, style check & safe delete RPC
 │   ├── schemas/
 │   │   ├── __init__.py
 │   │   ├── auth.py           # Minimal `AuthenticatedUser` and `AuthMeResponse` models
