@@ -77,6 +77,9 @@ api/
     ├── test_project_lifecycle.py        # PATCH updates, state transitions, archive/restore & safe delete tests
     ├── test_projects.py                 # Create/get/list, search escaping, pagination & validation tests
     ├── test_request_isolation.py        # Concurrent User A vs User B identity & RLS client isolation tests
+    ├── test_room_authorization.py       # Room auth enforcement, User A/B IDOR & cross-project isolation tests
+    ├── test_room_validation.py          # Room schema, Decimal precision, room_type, currency & query guard tests
+    ├── test_rooms.py                    # Room CRUD, archived-project blocking, historical style & safe delete tests
     └── test_supabase_integration.py     # User-scoped Bearer forwarding & PostgREST error mapping tests
 ```
 
