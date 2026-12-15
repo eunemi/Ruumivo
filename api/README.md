@@ -46,6 +46,7 @@ api/
 │   │   ├── __init__.py
 │   │   ├── auth.py           # Minimal `AuthenticatedUser` and `AuthMeResponse` models
 │   │   ├── projects.py       # `ProjectCreate`, `ProjectUpdate`, `ProjectResponse`, `ProjectListResponse`
+│   │   ├── room_images.py    # `RoomImageUploadResponse` and `RoomImageUrlResponse` models
 │   │   └── rooms.py          # `RoomCreate`, `RoomUpdate`, `RoomResponse`, `RoomListResponse` (`Decimal` budget rules)
 │   ├── services/
 │   │   ├── __init__.py
