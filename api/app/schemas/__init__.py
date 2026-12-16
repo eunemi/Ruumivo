@@ -1,6 +1,7 @@
 """Typed Pydantic schemas for API requests and responses."""
 
 from app.schemas.auth import AuthenticatedUser, AuthMeResponse
+from app.schemas.jobs import BackgroundJobResponse, ReadinessResponse
 from app.schemas.projects import (
     ProjectCreate,
     ProjectListResponse,
@@ -28,6 +29,7 @@ from app.schemas.rooms import (
 __all__ = [
     "AuthenticatedUser",
     "AuthMeResponse",
+    "BackgroundJobResponse",
     "ProjectCreate",
     "ProjectListResponse",
     "ProjectPagination",
@@ -35,6 +37,7 @@ __all__ = [
     "ProjectSortField",
     "ProjectStatus",
     "ProjectUpdate",
+    "ReadinessResponse",
     "RoomCreate",
     "RoomImageUploadResponse",
     "RoomImageUrlResponse",
