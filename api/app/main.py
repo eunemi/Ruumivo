@@ -31,7 +31,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         app_env=app_settings.app_env,
     )
     logger.info(
-        "Starting %s (version=%s, env=%s, docs_enabled=%s, cors_origins=%d, supabase_configured=%s, redis_configured=%s)",
+        "Starting %s (version=%s, env=%s, docs_enabled=%s, cors_origins=%d, supabase_configured=%s, redis_configured=%s, ai_enabled=%s)",
         app_settings.app_name,
         app_settings.app_version,
         app_settings.app_env,
@@ -39,10 +39,14 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         len(app_settings.cors_allowed_origins),
         app_settings.is_supabase_configured,
         app_settings.is_redis_configured,
+        app_settings.ai_enabled,
     )
     try:
         yield
     finally:
+        ai_registry = getattr(application.state, "ai_registry", None)
+        if ai_registry is not None:
+            await ai_registry.aclose()
         http_client = getattr(application.state, "supabase_http_client", None)
         if http_client is not None:
             await http_client.aclose()
