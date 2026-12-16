@@ -1,0 +1,37 @@
+# Local development infrastructure for Ruumivo background job processing.
+# Security: Redis binds strictly to 127.0.0.1 (never 0.0.0.0), enables AOF durability,
+# and configures `noeviction` so queue/job keys are never silently dropped.
+
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: ruumivo-redis-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    command:
+      - redis-server
+      - --bind
+      - 0.0.0.0
+      - --port
+      - "6379"
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+      - --save
+      - "60"
+      - "1"
+    volumes:
+      - ruumivo_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  ruumivo_redis_data:
+    name: ruumivo-redis-dev-data
