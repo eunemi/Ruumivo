@@ -94,6 +94,10 @@
 - [docs/ROOM_IMAGE_API.md](./docs/ROOM_IMAGE_API.md) — Private `room-originals` storage architecture, Pillow EXIF removal & normalization, signed URLs, CAS concurrency & frontend contract
 - [docs/BACKGROUND_JOBS.md](./docs/BACKGROUND_JOBS.md) — Redis + RQ worker stack, `public.background_jobs` durable state & RLS, lease fencing, idempotency, recovery & polling contract
 - [docs/BACKEND_QUALITY_GATE_AUDIT.md](./docs/BACKEND_QUALITY_GATE_AUDIT.md) — Pre-AI quality gate audit covering config, JWT, RLS, storage, image security, worker reliability, benchmarks, and remediations
+- [docs/AI_ARCHITECTURE.md](./docs/AI_ARCHITECTURE.md) — Proposed AI Room Redesign Engine architecture, decoupled provider interfaces, `RoomAnalysisV1`, prompt defense, geometry preservation, and DPDP Act 2023 governance
+- [docs/AI_PROVIDER_EVALUATION.md](./docs/AI_PROVIDER_EVALUATION.md) — Official AI provider lifecycle & pricing matrix (`2026-12-17`), weighted rubrics, and controlled PoC plan
+- [docs/AI_COST_ESTIMATION.md](./docs/AI_COST_ESTIMATION.md) — AI & storage unit economics (`100`–`100k` rooms/mo in USD & INR) and spend-protection guardrails
+- [docs/AI_PROVIDER_INTEGRATION.md](./docs/AI_PROVIDER_INTEGRATION.md) — Provider-independent AI foundation (`api/app/ai/`), centralized `AI_*` settings, SSRF/EXIF media boundaries, errors, retries, usage contracts, and test verification
 - [docs/AUTHENTICATION.md](./docs/AUTHENTICATION.md) — Supabase SSR auth flows, proxy cookie refresh, recovery verification, and dashboard settings
 - [docs/AUTH_SECURITY_AUDIT.md](./docs/AUTH_SECURITY_AUDIT.md) — Security audit findings, hardening fixes, acceptance checklist, and launch blockers
 - [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Initial PostgreSQL schema, ERD, foreign key behavior, RLS policy matrix, and migration instructions
