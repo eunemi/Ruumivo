@@ -74,12 +74,14 @@ Planned future entities (not yet created):
 - **Web <-> FastAPI:** Authenticated JSON/REST calls carrying the verified Supabase user token in `Authorization: Bearer <access_token>` over HTTPS (enforced by CORS allowlist, `allow_credentials=False`, never in URL query strings) for compute operations (image sanitization, triggering AI redesigns, furniture matching). Frontend-to-backend integration remains deferred until feature APIs are built.
 - **Job Status Updates:** Web client receives async job progress via polling or Supabase Realtime subscriptions on `redesign_jobs` (final mechanism to be confirmed in unresolved decisions).
 
-## 4. AI Processing Pipeline
-1. **Input Sanitization:** Validate image format (`JPEG`, `PNG`, `WebP`) and size; strip EXIF/GPS metadata; normalize resolution.
-2. **Prompt & Geometry Conditioning:** Combine room type, selected theme (Indian or international from `docs/PRODUCT_SPEC.md`), and structural conditioning (preserving walls, windows, and perspective).
-3. **Redesign Generation:** Invoke AI image generation/editing provider to produce redesign concepts.
-4. **Post-Processing & Storage:** Store generated images in a private Supabase Storage bucket and record metadata in `redesigns`.
-5. **Furniture Detection & Matching:** Extract furniture categories/regions from the redesign and match against `products` / `product_variants` (respecting optional budget constraints).
+## 4. AI Processing Pipeline (Proposed Specification — Pending Approval)
+See [docs/AI_ARCHITECTURE.md](./AI_ARCHITECTURE.md), [docs/AI_PROVIDER_EVALUATION.md](./AI_PROVIDER_EVALUATION.md), and [docs/AI_COST_ESTIMATION.md](./AI_COST_ESTIMATION.md) for the full 8-stage asynchronous pipeline design, PoC protocol, and cost model. High-level stages:
+1. **Input Acquisition & Sanitization:** Validate image format (`JPEG`, `PNG`, `WebP`) and size; strip EXIF/GPS metadata; normalize resolution inside private `room-originals` storage.
+2. **Structured Vision Analysis (`RoomAnalysisV1`):** Extract room type, immovable architectural constraints, semantic furniture zones, lighting direction, and privacy flags into strict validated JSON (proposed primary: `gemini-2.5-flash` on Vertex AI `asia-south1`).
+3. **Deterministic Design & Prompt Composition:** Combine selected catalog style (`public.interior_styles`), optional palette/budget tier guidance, structural lock constraints, and delimiter-isolated `design_notes` without free-form prompt injection.
+4. **Geometry-Preserving Image Transformation:** Invoke asynchronous AI image-to-image editing via RQ workers (proposed primary: `gemini-3.1-flash-image`; proposed fallback/co-tested PoC: OpenAI `gpt-image-2.5-flare` / `sunburst`).
+5. **Post-Processing, Storage & Delivery:** Re-verify aspect ratios and clean JPEG bytes via Pillow, persist metadata cleanly, upload to private `redesign-outputs`, and serve via short-lived (`300s`) signed URLs.
+6. **Furniture Detection & Matching (Deferred to Phase 4):** Extract furniture categories/regions from the approved redesign outputs and match against `products` / `product_variants`.
 
 ## 5. Storage & Privacy
 - **Private Avatar Storage (`avatars` Bucket — Migration Prepared):** `supabase/migrations/20261211000100_avatars_storage.sql` defines a private (`public = false`) `avatars` bucket capped at 5 MB (`image/jpeg`, `image/png`, `image/webp`) with RLS policies restricting `SELECT`, `INSERT`, and `DELETE` strictly to `{auth.uid()}/{uuid}.{ext}`. Server-side binary validation rejects SVGs/executables, verifies pixel dimensions, swaps DB references safely before removing superseded avatars, and serves short-lived signed URLs (`900s`) without `/_next/image` public caching.
@@ -106,7 +108,7 @@ Planned future entities (not yet created):
 ## 8. Unresolved Architectural Decisions
 The following decisions require alignment before scaffolding backend services or production schema migrations:
 1. **Repository Layout (Resolved for Core Directories):** `web/` (Next.js frontend), `supabase/` (migrations, seeds, verification tests), `api/` (Python FastAPI backend + `api/app/jobs/` independent worker modules), and loopback local `docker-compose.yml` (`redis`) are established in the repository.
-2. **AI Image Provider & Geometry Control:** Choice of hosted AI image API vs. self-hosted diffusion/controlnet pipeline.
+2. **AI Image Provider & Geometry Control (Proposed Recommendation — Pending PoC & Approval):** Proposed primary hosted stack on Google Cloud Vertex AI (`gemini-2.5-flash` Vision in `asia-south1` + `gemini-3.1-flash-image` editing) with OpenAI (`gpt-4.1-mini` + `gpt-image-2.5-flare`/`sunburst`) as co-tested PoC fallback, deferring self-hosted GPUs/ControlNet unless Phase A PoC fails geometry gates. See [docs/AI_PROVIDER_EVALUATION.md](./AI_PROVIDER_EVALUATION.md) and [docs/AI_ARCHITECTURE.md](./AI_ARCHITECTURE.md).
 3. **Background Queue Technology (Resolved):** Redis (`redis==8.2.1`) + RQ (`rq==3.1.0` with strict `JSONSerializer`, no pickle) backed by PostgreSQL `public.background_jobs` durable state and lease fencing ([docs/BACKGROUND_JOBS.md](./BACKGROUND_JOBS.md)).
 4. **Job Status Delivery (Initial Direction Established):** Short-interval bounded polling against `GET /api/v1/jobs/{job_id}` (recommended `1.5s–2s` interval with backoff and visibility pause); Supabase Realtime or Server-Sent Events (SSE) remain deferred unless polling proves insufficient.
 5. **Furniture Catalog Source & Matching:** Seeded curated catalog vs. affiliate/retailer APIs vs. hybrid; matching via `pgvector` visual embeddings vs. structured metadata.
