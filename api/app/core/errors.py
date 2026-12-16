@@ -390,6 +390,106 @@ class StorageServiceUnavailableError(AppError):
         )
 
 
+class JobNotFoundError(AppError):
+    """Raised when a requested background job does not exist or is inaccessible (HTTP 404)."""
+
+    def __init__(self, *, message: str = "Background job was not found.") -> None:
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="job_not_found",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class JobStateConflictError(AppError):
+    """Raised when a job state transition or cancellation conflicts with active state (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Background job operation conflicts with current job state.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="job_state_conflict",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class IdempotencyConflictError(AppError):
+    """Raised when an idempotency key is reused with different parameters (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Idempotency key was previously used with different job parameters.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="idempotency_conflict",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class UnsupportedJobTypeError(AppError):
+    """Raised when an unregistered or disabled background job type is submitted (HTTP 422)."""
+
+    def __init__(self, *, message: str = "Unsupported or unavailable background job type.") -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="unsupported_job_type",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class InvalidJobPayloadError(AppError):
+    """Raised when submitted background job payload violates size or safety rules (HTTP 422)."""
+
+    def __init__(self, *, message: str = "Background job payload failed validation.") -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="invalid_job_payload",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class JobQueueLimitError(AppError):
+    """Raised when user pending job quota or Redis queue capacity is exceeded (HTTP 429)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Too many pending background jobs; wait for active jobs to finish.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="job_limit_exceeded",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class QueueServiceUnavailableError(AppError):
+    """Raised when Redis queue connectivity or background processing config is unavailable (HTTP 503)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Background job queue service is temporarily unavailable.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="queue_service_unavailable",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
 class ValidationIssue(BaseModel):
     """Safe validation error item omitting submitted raw input values."""
 
