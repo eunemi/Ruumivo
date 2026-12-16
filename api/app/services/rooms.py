@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import math
 from typing import Any
 from uuid import UUID
@@ -15,6 +14,7 @@ from app.core.errors import (
     RoomHasDependenciesError,
     RoomNotFoundError,
 )
+from app.core.logging import get_logger
 from app.repositories.projects import ProjectRepository
 from app.repositories.rooms import RoomRepository
 from app.schemas.projects import ProjectPagination, ProjectResponse, SortOrder
@@ -27,7 +27,7 @@ from app.schemas.rooms import (
     RoomUpdate,
 )
 
-_logger = logging.getLogger("ruumivo.services.rooms")
+_logger = get_logger("ruumivo.api.services.rooms")
 
 
 class RoomService:
