@@ -38,6 +38,7 @@ _LOCAL_HOSTNAMES = frozenset({"localhost", "127.0.0.1", "0.0.0.0", "::1"})
 _API_PREFIX_RE = re.compile(r"^/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$")
 _BUCKET_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$")
 _QUEUE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,62}[a-z0-9]$")
+_AI_IDENTIFIER_RE = re.compile(r"^[a-z0-9][a-z0-9._:/-]{1,79}$")
 _HOSTNAME_RE = re.compile(
     r"^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
     r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
@@ -274,6 +275,32 @@ def redact_redis_url(raw_url: str | None) -> str | None:
     return f"{parsed.scheme.lower()}://{host}{port_part}{db_part}"
 
 
+def _normalize_ai_identifier(value: Any, *, field_name: str) -> str | None:
+    """Normalizes and validates a provider or model identifier (lowercase, safe characters only)."""
+    cleaned = _normalize_optional_str(value)
+    if cleaned is None:
+        return None
+    normalized = str(cleaned).lower()
+    if any(ch.isspace() for ch in normalized) or not _AI_IDENTIFIER_RE.fullmatch(normalized):
+        raise ValueError(
+            f"{field_name} must be 2-80 characters using lowercase letters, digits, '.', '_', ':', '/', or '-'."
+        )
+    return normalized
+
+
+def _validate_ai_credential(value: Any, *, field_name: str) -> str | None:
+    """Validates an optional AI backend credential string without exposing its value in errors."""
+    cleaned = _normalize_optional_str(value)
+    if cleaned is None:
+        return None
+    text = str(cleaned)
+    if any(ch.isspace() for ch in text):
+        raise ValueError(f"{field_name} must not contain whitespace or control characters.")
+    if text.startswith(("sb_publishable_", "sb_secret_")):
+        raise ValueError(f"{field_name} must not contain a Supabase key.")
+    return text
+
+
 class Settings(BaseSettings):
     """Typed application settings loaded with OS environment > .env > defaults precedence."""
 
@@ -339,6 +366,23 @@ class Settings(BaseSettings):
     job_queue_max_depth: int = Field(default=1000, ge=10, le=100000)
     job_max_payload_bytes: int = Field(default=8192, ge=256, le=65536)
     enable_diagnostic_jobs: bool = Field(default=True)
+
+    # AI provider integration settings (disabled by default; no live vendor SDK calls until approved)
+    ai_enabled: bool = Field(default=False)
+    ai_vision_provider: str | None = Field(default=None)
+    ai_vision_model: str | None = Field(default=None)
+    ai_vision_api_key: str | None = Field(default=None, repr=False)
+    ai_image_provider: str | None = Field(default=None)
+    ai_image_model: str | None = Field(default=None)
+    ai_image_api_key: str | None = Field(default=None, repr=False)
+    ai_request_timeout_seconds: float = Field(default=120.0, ge=1.0, le=600.0)
+    ai_max_retries: int = Field(default=0, ge=0, le=3)
+    ai_max_input_image_bytes: int = Field(
+        default=15 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024
+    )
+    ai_max_output_images: int = Field(default=1, ge=1, le=3)
+    ai_live_tests_enabled: bool = Field(default=False)
+    ai_test_adapters_enabled: bool = Field(default=False)
 
     @field_validator("app_name", mode="before")
     @classmethod
@@ -484,6 +528,36 @@ class Settings(BaseSettings):
             return cleaned
         return value
 
+    @field_validator("ai_vision_provider", mode="before")
+    @classmethod
+    def _validate_ai_vision_provider(cls, value: Any) -> str | None:
+        return _normalize_ai_identifier(value, field_name="AI_VISION_PROVIDER")
+
+    @field_validator("ai_vision_model", mode="before")
+    @classmethod
+    def _validate_ai_vision_model(cls, value: Any) -> str | None:
+        return _normalize_ai_identifier(value, field_name="AI_VISION_MODEL")
+
+    @field_validator("ai_vision_api_key", mode="before")
+    @classmethod
+    def _validate_ai_vision_api_key(cls, value: Any) -> str | None:
+        return _validate_ai_credential(value, field_name="AI_VISION_API_KEY")
+
+    @field_validator("ai_image_provider", mode="before")
+    @classmethod
+    def _validate_ai_image_provider(cls, value: Any) -> str | None:
+        return _normalize_ai_identifier(value, field_name="AI_IMAGE_PROVIDER")
+
+    @field_validator("ai_image_model", mode="before")
+    @classmethod
+    def _validate_ai_image_model(cls, value: Any) -> str | None:
+        return _normalize_ai_identifier(value, field_name="AI_IMAGE_MODEL")
+
+    @field_validator("ai_image_api_key", mode="before")
+    @classmethod
+    def _validate_ai_image_api_key(cls, value: Any) -> str | None:
+        return _validate_ai_credential(value, field_name="AI_IMAGE_API_KEY")
+
     @model_validator(mode="after")
     def _validate_environment_constraints(self) -> Self:
         if bool(self.supabase_url) != bool(self.supabase_publishable_key):
@@ -509,6 +583,36 @@ class Settings(BaseSettings):
         if self.job_lease_ttl_seconds <= self.job_default_timeout_seconds:
             raise ValueError(
                 "JOB_LEASE_TTL_SECONDS must be strictly greater than JOB_DEFAULT_TIMEOUT_SECONDS."
+            )
+
+        if (self.ai_vision_provider is None) != (self.ai_vision_model is None):
+            raise ValueError(
+                "AI_VISION_PROVIDER and AI_VISION_MODEL must both be set when configuring AI vision."
+            )
+
+        if (self.ai_image_provider is None) != (self.ai_image_model is None):
+            raise ValueError(
+                "AI_IMAGE_PROVIDER and AI_IMAGE_MODEL must both be set when configuring AI image generation."
+            )
+
+        if self.ai_live_tests_enabled and not self.ai_enabled:
+            raise ValueError(
+                "AI_LIVE_TESTS_ENABLED cannot be true when AI_ENABLED is false."
+            )
+
+        if self.ai_enabled and not (
+            self.is_ai_vision_configured or self.is_ai_image_configured
+        ):
+            raise ValueError(
+                "AI_ENABLED=true requires at least one configured provider and model pair."
+            )
+
+        if (
+            self.ai_vision_provider == "deterministic_test"
+            or self.ai_image_provider == "deterministic_test"
+        ) and not self.ai_test_adapters_enabled:
+            raise ValueError(
+                "AI_TEST_ADAPTERS_ENABLED must be true to select deterministic_test AI adapters."
             )
 
         if self.supabase_jwt_issuer is not None:
@@ -582,6 +686,20 @@ class Settings(BaseSettings):
                         "REDIS_URL cannot target localhost or loopback addresses in production."
                     )
 
+            if self.ai_live_tests_enabled:
+                raise ValueError("AI_LIVE_TESTS_ENABLED must be false when APP_ENV=production.")
+
+            if self.ai_test_adapters_enabled:
+                raise ValueError("AI_TEST_ADAPTERS_ENABLED must be false when APP_ENV=production.")
+
+            if (
+                self.ai_vision_provider == "deterministic_test"
+                or self.ai_image_provider == "deterministic_test"
+            ):
+                raise ValueError(
+                    "Deterministic test AI adapters cannot be configured when APP_ENV=production."
+                )
+
         return self
 
     @property
@@ -625,6 +743,16 @@ class Settings(BaseSettings):
         return bool(self.redis_url)
 
     @property
+    def is_ai_vision_configured(self) -> bool:
+        """Indicates whether both vision provider and model identifiers are configured."""
+        return bool(self.ai_vision_provider and self.ai_vision_model)
+
+    @property
+    def is_ai_image_configured(self) -> bool:
+        """Indicates whether both image provider and model identifiers are configured."""
+        return bool(self.ai_image_provider and self.ai_image_model)
+
+    @property
     def resolved_job_queue_name(self) -> str:
         """Namespaces queue names by APP_ENV to isolate dev, test, and prod workers."""
         prefix = f"{self.app_env}-"
@@ -666,6 +794,19 @@ class Settings(BaseSettings):
             "supabase_jwt_audience": self.supabase_jwt_audience,
             "supabase_jwt_algorithms": list(self.supabase_jwt_algorithms),
             "supabase_allow_legacy_hs256": self.supabase_allow_legacy_hs256,
+            "ai_enabled": self.ai_enabled,
+            "ai_vision_provider": self.ai_vision_provider,
+            "ai_vision_model": self.ai_vision_model,
+            "ai_vision_credentials_configured": self.ai_vision_api_key is not None,
+            "ai_image_provider": self.ai_image_provider,
+            "ai_image_model": self.ai_image_model,
+            "ai_image_credentials_configured": self.ai_image_api_key is not None,
+            "ai_request_timeout_seconds": self.ai_request_timeout_seconds,
+            "ai_max_retries": self.ai_max_retries,
+            "ai_max_input_image_bytes": self.ai_max_input_image_bytes,
+            "ai_max_output_images": self.ai_max_output_images,
+            "ai_live_tests_enabled": self.ai_live_tests_enabled,
+            "ai_test_adapters_enabled": self.ai_test_adapters_enabled,
         }
 
 
