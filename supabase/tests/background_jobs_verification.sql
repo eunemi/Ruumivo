@@ -12,6 +12,9 @@ DECLARE
   v_fp_other TEXT := repeat('b', 64);
   v_res JSONB;
   v_job_id UUID;
+  v_room_job_id UUID;
+  v_proj_id UUID;
+  v_room_id UUID;
   v_lease UUID;
   v_lease_stale UUID := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   v_count INTEGER;
@@ -101,6 +104,27 @@ BEGIN
   -- Failing or mutating a terminal succeeded job must be rejected
   v_res := public.fail_or_retry_background_job(v_job_id, v_lease, true, 'late_fail', NULL);
   ASSERT v_res ->> 'outcome' = 'stale_lease', 'Late failure must not overwrite terminal succeeded job';
+
+  -- Audit remediation check: project deletion clears BOTH project_id and room_id without CHECK violation
+  INSERT INTO public.projects (user_id, title, status)
+  VALUES (v_user_a, 'Cascade Audit Project', 'active')
+  RETURNING id INTO v_proj_id;
+
+  INSERT INTO public.rooms (project_id, name, room_type)
+  VALUES (v_proj_id, 'Audit Room', 'living_room')
+  RETURNING id INTO v_room_id;
+
+  v_res := public.create_or_get_background_job(
+    v_user_a, 'diagnostic_echo', v_proj_id, v_room_id, 1, 'cascade-key-1', v_fp, '{"message": "cascade"}'::jsonb, 5
+  );
+  ASSERT v_res ->> 'outcome' = 'created', 'Room-scoped job creation must succeed';
+  v_room_job_id := (v_res -> 'job' ->> 'id')::uuid;
+
+  DELETE FROM public.projects WHERE id = v_proj_id;
+  SELECT count(*) INTO v_count
+  FROM public.background_jobs
+  WHERE id = v_room_job_id AND project_id IS NULL AND room_id IS NULL;
+  ASSERT v_count = 1, 'Project cascade must null both project_id and room_id cleanly';
 END $$;
 
 ROLLBACK;
