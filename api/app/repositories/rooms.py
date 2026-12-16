@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from decimal import Decimal
 from typing import Any, Literal, NoReturn
 from uuid import UUID
@@ -21,10 +20,11 @@ from app.core.errors import (
     ProjectNotFoundError,
     ProjectStateConflictError,
 )
+from app.core.logging import get_logger
 from app.schemas.projects import SortOrder
 from app.schemas.rooms import RoomResponse, RoomSortField, RoomType, SupportedCurrency
 
-_logger = logging.getLogger("ruumivo.repositories.rooms")
+_logger = get_logger("ruumivo.api.repositories.rooms")
 
 _ROOM_COLUMNS = (
     "id, project_id, name, room_type, original_image_path, preferred_style_id, "
