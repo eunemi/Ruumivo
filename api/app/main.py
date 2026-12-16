@@ -11,6 +11,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.security import SupabaseJwtVerifier
+from app.integrations.redis import create_async_redis_client
 from app.integrations.supabase import create_supabase_http_client
 from app.middleware.request_id import RequestIdMiddleware
 
@@ -30,13 +31,14 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         app_env=app_settings.app_env,
     )
     logger.info(
-        "Starting %s (version=%s, env=%s, docs_enabled=%s, cors_origins=%d, supabase_configured=%s)",
+        "Starting %s (version=%s, env=%s, docs_enabled=%s, cors_origins=%d, supabase_configured=%s, redis_configured=%s)",
         app_settings.app_name,
         app_settings.app_version,
         app_settings.app_env,
         app_settings.api_docs_enabled,
         len(app_settings.cors_allowed_origins),
         app_settings.is_supabase_configured,
+        app_settings.is_redis_configured,
     )
     try:
         yield
@@ -44,6 +46,9 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         http_client = getattr(application.state, "supabase_http_client", None)
         if http_client is not None:
             await http_client.aclose()
+        redis_client = getattr(application.state, "redis_client", None)
+        if redis_client is not None:
+            await redis_client.aclose(close_connection_pool=True)
         logger.info("Shutting down %s cleanly", app_settings.app_name)
 
 
@@ -66,8 +71,10 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     http_client = create_supabase_http_client(resolved_settings)
+    redis_client = create_async_redis_client(resolved_settings)
     application.state.settings = resolved_settings
     application.state.supabase_http_client = http_client
+    application.state.redis_client = redis_client
     application.state.jwt_verifier = SupabaseJwtVerifier(
         resolved_settings,
         http_client=http_client,
