@@ -6,7 +6,6 @@ import argparse
 import asyncio
 from datetime import UTC, datetime, timedelta
 import logging
-import signal
 import sys
 from typing import Any
 from uuid import UUID
@@ -428,12 +427,6 @@ def main(argv: list[str] | None = None) -> int:
         serializer=JSONSerializer,
         log_job_description=False,
     )
-
-    def _handle_sig(_signum: int, _frame: Any) -> None:
-        _logger.info("Worker received shutdown signal; draining gracefully")
-        raise SystemExit(0)
-
-    signal.signal(signal.SIGTERM, _handle_sig)
 
     _logger.info(
         "Worker started (env=%s, queue=%s, redis=%s, burst=%s)",
