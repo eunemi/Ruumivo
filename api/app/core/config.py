@@ -37,6 +37,7 @@ _LOG_LEVEL_MAP: dict[LogLevel, int] = {
 _LOCAL_HOSTNAMES = frozenset({"localhost", "127.0.0.1", "0.0.0.0", "::1"})
 _API_PREFIX_RE = re.compile(r"^/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$")
 _BUCKET_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$")
+_QUEUE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,62}[a-z0-9]$")
 _HOSTNAME_RE = re.compile(
     r"^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
     r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
@@ -235,6 +236,44 @@ def _ensure_is_server_secret_key(key: str) -> None:
         )
 
 
+def _validate_redis_url(raw_url: str) -> str:
+    """Validates a Redis connection URI (redis:// or rediss://) without leaking embedded secrets."""
+    cleaned = raw_url.strip()
+    if any(ch.isspace() for ch in cleaned):
+        raise ValueError("REDIS_URL must not contain whitespace or control characters.")
+
+    parsed = urlsplit(cleaned)
+    scheme = parsed.scheme.lower()
+    if scheme not in ("redis", "rediss"):
+        raise ValueError("REDIS_URL must use redis:// or rediss:// scheme.")
+    if not parsed.netloc or not parsed.hostname or not _is_valid_host(parsed.hostname):
+        raise ValueError("REDIS_URL must include a valid hostname.")
+    _ = parsed.port
+
+    if parsed.path not in ("", "/"):
+        db_segment = parsed.path.lstrip("/")
+        if "/" in db_segment or not db_segment.isdigit():
+            raise ValueError("REDIS_URL path must be empty or a numeric Redis database index (e.g. /0).")
+        db_index = int(db_segment)
+        if not (0 <= db_index <= 15):
+            raise ValueError("REDIS_URL database index must be between 0 and 15.")
+
+    return cleaned
+
+
+def redact_redis_url(raw_url: str | None) -> str | None:
+    """Strips username/password credentials from REDIS_URL before diagnostics output."""
+    if not raw_url:
+        return None
+    parsed = urlsplit(raw_url)
+    host = parsed.hostname or "unknown"
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    port_part = f":{parsed.port}" if parsed.port is not None else ""
+    db_part = parsed.path if parsed.path else ""
+    return f"{parsed.scheme.lower()}://{host}{port_part}{db_part}"
+
+
 class Settings(BaseSettings):
     """Typed application settings loaded with OS environment > .env > defaults precedence."""
 
@@ -284,6 +323,22 @@ class Settings(BaseSettings):
     room_image_output_max_dimension: int = Field(default=2048, ge=256, le=4096)
     room_image_jpeg_quality: int = Field(default=90, ge=50, le=98)
     room_image_signed_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
+
+    # Redis & background worker configuration (optional for /health and unrelated endpoints)
+    redis_url: str | None = Field(default=None, repr=False)
+    redis_connect_timeout_seconds: float = Field(default=5.0, ge=0.5, le=30.0)
+    redis_socket_timeout_seconds: float = Field(default=5.0, ge=0.5, le=60.0)
+    redis_max_connections: int = Field(default=20, ge=1, le=200)
+    job_default_timeout_seconds: int = Field(default=300, ge=5, le=3600)
+    job_max_retries: int = Field(default=3, ge=0, le=10)
+    job_retry_backoff_base_seconds: float = Field(default=5.0, ge=0.5, le=300.0)
+    job_result_ttl_seconds: int = Field(default=86400, ge=60, le=604800)
+    job_lease_ttl_seconds: int = Field(default=360, ge=15, le=7200)
+    job_queue_name: str = Field(default="ruumivo-default", min_length=3, max_length=64)
+    job_max_pending_per_user: int = Field(default=5, ge=1, le=100)
+    job_queue_max_depth: int = Field(default=1000, ge=10, le=100000)
+    job_max_payload_bytes: int = Field(default=8192, ge=256, le=65536)
+    enable_diagnostic_jobs: bool = Field(default=True)
 
     @field_validator("app_name", mode="before")
     @classmethod
@@ -409,6 +464,26 @@ class Settings(BaseSettings):
     def _validate_supabase_jwt_algorithms(cls, value: Any) -> tuple[str, ...]:
         return _parse_jwt_algorithms(value)
 
+    @field_validator("redis_url", mode="before")
+    @classmethod
+    def _validate_redis_url_field(cls, value: Any) -> str | None:
+        cleaned = _normalize_optional_str(value)
+        if cleaned is None:
+            return None
+        return _validate_redis_url(cleaned)
+
+    @field_validator("job_queue_name", mode="before")
+    @classmethod
+    def _validate_job_queue_name(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            cleaned = value.strip().lower()
+            if not _QUEUE_NAME_RE.fullmatch(cleaned):
+                raise ValueError(
+                    "JOB_QUEUE_NAME must use lowercase letters, digits, '-' or '_' (3-64 chars)."
+                )
+            return cleaned
+        return value
+
     @model_validator(mode="after")
     def _validate_environment_constraints(self) -> Self:
         if bool(self.supabase_url) != bool(self.supabase_publishable_key):
@@ -429,6 +504,11 @@ class Settings(BaseSettings):
         if self.room_image_output_max_dimension < self.room_image_min_dimension:
             raise ValueError(
                 "ROOM_IMAGE_OUTPUT_MAX_DIMENSION must be greater than or equal to ROOM_IMAGE_MIN_DIMENSION."
+            )
+
+        if self.job_lease_ttl_seconds <= self.job_default_timeout_seconds:
+            raise ValueError(
+                "JOB_LEASE_TTL_SECONDS must be strictly greater than JOB_DEFAULT_TIMEOUT_SECONDS."
             )
 
         if self.supabase_jwt_issuer is not None:
@@ -484,6 +564,24 @@ class Settings(BaseSettings):
                         "SUPABASE_URL cannot target localhost or loopback addresses in production."
                     )
 
+            if "enable_diagnostic_jobs" in self.model_fields_set:
+                if self.enable_diagnostic_jobs:
+                    raise ValueError(
+                        "ENABLE_DIAGNOSTIC_JOBS must be false when APP_ENV=production."
+                    )
+            else:
+                object.__setattr__(self, "enable_diagnostic_jobs", False)
+
+            if self.redis_url is not None:
+                rd_parsed = urlsplit(self.redis_url)
+                rd_host = (rd_parsed.hostname or "").lower()
+                if rd_parsed.scheme.lower() != "rediss":
+                    raise ValueError("REDIS_URL must use rediss:// TLS encryption in production.")
+                if rd_host in _LOCAL_HOSTNAMES:
+                    raise ValueError(
+                        "REDIS_URL cannot target localhost or loopback addresses in production."
+                    )
+
         return self
 
     @property
@@ -522,6 +620,19 @@ class Settings(BaseSettings):
         return bool(self.is_supabase_configured and self.supabase_secret_key)
 
     @property
+    def is_redis_configured(self) -> bool:
+        """Indicates whether a validated REDIS_URL is configured."""
+        return bool(self.redis_url)
+
+    @property
+    def resolved_job_queue_name(self) -> str:
+        """Namespaces queue names by APP_ENV to isolate dev, test, and prod workers."""
+        prefix = f"{self.app_env}-"
+        if self.job_queue_name.startswith(prefix):
+            return self.job_queue_name
+        return f"{prefix}{self.job_queue_name}"
+
+    @property
     def resolved_supabase_jwt_issuer(self) -> str | None:
         """Returns validated Supabase Auth issuer URI for configured project tokens."""
         if not self.supabase_url:
@@ -549,6 +660,9 @@ class Settings(BaseSettings):
             "cors_allowed_origins": list(self.cors_allowed_origins),
             "supabase_configured": self.is_supabase_configured,
             "supabase_storage_admin_configured": self.is_storage_admin_configured,
+            "redis_configured": self.is_redis_configured,
+            "job_queue_name": self.resolved_job_queue_name,
+            "enable_diagnostic_jobs": self.enable_diagnostic_jobs,
             "supabase_jwt_audience": self.supabase_jwt_audience,
             "supabase_jwt_algorithms": list(self.supabase_jwt_algorithms),
             "supabase_allow_legacy_hs256": self.supabase_allow_legacy_hs256,
