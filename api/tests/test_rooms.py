@@ -454,3 +454,16 @@ class RoomApiCrudAndBusinessRulesTests(unittest.TestCase):
         )
         self.assertEqual(code_timeout, 503)
         self.assertNotIn("traceback", raw_timeout.decode("utf-8").lower())
+
+        # Audit regression: Room service & repository logs route through ruumivo.api with request_id
+        self.backend.force_timeout = False
+        with self.assertLogs("ruumivo.api", level=logging.INFO) as log_cap:
+            code_log, _, _ = self._request(
+                "POST",
+                f"/api/v1/projects/{self.active_proj['id']}/rooms",
+                body={"name": "Logger Check", "room_type": "balcony"},
+            )
+            self.assertEqual(code_log, 201)
+        joined = "\n".join(log_cap.output)
+        self.assertIn("Room creation succeeded", joined)
+        self.assertNotIn("ruumivo.services.rooms", joined)
