@@ -3,7 +3,7 @@
 **Ruumivo** is an AI-powered interior design and furniture shopping platform. Users will be able to upload photos of their rooms, generate AI-powered redesign concepts across Indian and international interior styles, discover and customize real shoppable furniture, and manage their room budget—with mobile and AR visualization planned for future phases.
 
 ## Current Project Status
-> **Phase 1 In Progress (Frontend Design System, Landing Page, Supabase SSR Auth, Protected Dashboard & Account Settings, Initial Schema + Storage/Project/Room SQL, & FastAPI Auth/Projects/Rooms/Images Foundation):** The Next.js App Router frontend in `web/` includes the 9-section landing page, split-screen authentication screens (`/login`, `/signup`, `/forgot-password`, `/reset-password`), real Supabase SSR authentication wiring (`web/src/proxy.ts`, `web/src/lib/auth/actions.ts`, `web/src/app/auth/confirm/route.ts`, `web/src/lib/supabase/guards.ts`, auth-aware `Navbar`), the protected editorial workspace shell (`/dashboard` and `/settings` under `web/src/app/(protected)/`), avatar upload validation & Route Handler (`web/src/app/api/settings/avatar/route.ts`), and versioned PostgreSQL/RLS + private `avatars` & `room-originals` Storage + project/room integrity & safe-deletion migrations (`supabase/migrations/`, `supabase/seed.sql`, `docs/DATABASE_SCHEMA.md`). The Python FastAPI backend in `api/` provides typed `pydantic-settings` configuration, strict CORS, `X-Request-ID` structured logging, sanitized errors, asymmetric JWKS / optional legacy Auth-server JWT verification, per-request RLS-scoped Supabase `AsyncClient` + isolated Storage/CAS access, `GET /api/v1/health`, `GET /api/v1/auth/me`, authenticated Project Management (`/api/v1/projects*`), Room Management (`/api/v1/projects/{project_id}/rooms*`), and Room Photograph Upload/Retrieval/Replacement/Deletion (`/api/v1/projects/{project_id}/rooms/{room_id}/image`) APIs (`88/88` offline tests passing; see [docs/API_AUTHENTICATION.md](./docs/API_AUTHENTICATION.md), [docs/PROJECT_API.md](./docs/PROJECT_API.md), [docs/ROOM_API.md](./docs/ROOM_API.md), and [docs/ROOM_IMAGE_API.md](./docs/ROOM_IMAGE_API.md)). Live Supabase project connection, migration execution, live Auth/DB/Storage/RLS runtime verification, frontend room upload UI (`/studio`, `/projects`), FastAPI AI services, Redis workers, furniture catalog APIs, and legal pages remain **pending**.
+> **Phase 1 In Progress (Frontend Design System, Landing Page, Supabase SSR Auth, Protected Dashboard & Account Settings, Initial Schema + Storage/Project/Room/Jobs SQL, & FastAPI Auth/Projects/Rooms/Images/Background Jobs Foundation):** The Next.js App Router frontend in `web/` includes the 9-section landing page, split-screen authentication screens (`/login`, `/signup`, `/forgot-password`, `/reset-password`), real Supabase SSR authentication wiring (`web/src/proxy.ts`, `web/src/lib/auth/actions.ts`, `web/src/app/auth/confirm/route.ts`, `web/src/lib/supabase/guards.ts`, auth-aware `Navbar`), the protected editorial workspace shell (`/dashboard` and `/settings` under `web/src/app/(protected)/`), avatar upload validation & Route Handler (`web/src/app/api/settings/avatar/route.ts`), and versioned PostgreSQL/RLS + private `avatars` & `room-originals` Storage + project/room/background-jobs integrity & CAS RPC migrations (`supabase/migrations/`, `supabase/seed.sql`, `docs/DATABASE_SCHEMA.md`). The Python FastAPI & RQ backend in `api/` (+ loopback `docker-compose.yml` Redis setup) provides typed `pydantic-settings` configuration, strict CORS, `X-Request-ID` structured logging, sanitized errors, asymmetric JWKS / optional legacy Auth-server JWT verification, per-request RLS-scoped Supabase `AsyncClient` + isolated Storage/Job admin access, `GET /api/v1/health`, `GET /api/v1/health/ready`, `GET /api/v1/auth/me`, authenticated Project Management (`/api/v1/projects*`), Room Management (`/api/v1/projects/{project_id}/rooms*`), Room Photograph Upload/Retrieval/Replacement/Deletion (`/api/v1/projects/{project_id}/rooms/{room_id}/image`), and Redis + RQ background job status/cancellation (`GET /api/v1/jobs/{job_id}`, `POST /api/v1/jobs/{job_id}/cancel`, independent worker `python -m app.jobs.worker`, and dev diagnostic CLI `python -m app.jobs.demo_cli`) verified against live local `redis-server` and mocked PostgREST (`119/119` backend checks passing; see [docs/API_AUTHENTICATION.md](./docs/API_AUTHENTICATION.md), [docs/PROJECT_API.md](./docs/PROJECT_API.md), [docs/ROOM_API.md](./docs/ROOM_API.md), [docs/ROOM_IMAGE_API.md](./docs/ROOM_IMAGE_API.md), and [docs/BACKGROUND_JOBS.md](./docs/BACKGROUND_JOBS.md)). Live Supabase project connection, migration execution, live Auth/DB/Storage/RLS runtime verification, frontend room upload & job polling UI (`/studio`, `/projects`), FastAPI AI generation handlers, furniture catalog APIs, and legal pages remain **pending**.
 
 ### Implemented Landing Page Structure (`web/src/app/page.tsx`)
 1. `Navbar` (`web/src/components/layout/navbar.tsx`) — sticky header, section anchor links (`#home`, `#explore-styles`, `#how-it-works`, `#furniture`, `#transformations`), accessible mobile drawer (`Escape` + selection close), live `Log In` link (`/login`), and pending `Design My Room` CTA (`/studio`).
@@ -53,10 +53,12 @@
 .
 ├── .gitignore              # Environment, Node.js, Next.js, and OS ignores
 ├── AGENTS.md               # Engineering standards, security rules, and AI-agent workflow
+├── docker-compose.yml      # Loopback-only local Redis 8 service (127.0.0.1:6379, AOF + noeviction)
 ├── README.md               # Project overview, landing status, and setup
 ├── docs/
 │   ├── PRODUCT_SPEC.md     # Product vision, user journey, theme system, and MVP scope
 │   ├── ARCHITECTURE.md     # Proposed architecture, AI pipeline, privacy, and open decisions
+│   ├── BACKGROUND_JOBS.md  # Redis + RQ worker architecture, lease fencing, idempotency & recovery guide
 │   ├── DATABASE_SCHEMA.md  # Initial PostgreSQL schema, ERD, RLS matrix, and migration workflow
 │   ├── ROADMAP.md          # Sequential phases, dependencies, and testing checkpoints
 │   └── DESIGN_SYSTEM.md    # Visual identity, palette, typography, and WCAG 2.2 AA rules
@@ -64,12 +66,12 @@
 │   ├── migrations/         # Ordered forward-only DDL & RLS/grant migrations
 │   ├── tests/              # Transactional RLS & constraint verification SQL script
 │   └── seed.sql            # Deterministic development seed data for interior_styles
-├── api/                    # Python 3.12 FastAPI backend (`/api/v1/health`, `/api/v1/auth/me`, `/api/v1/projects*`, `.../rooms*`, `.../image`)
-│   ├── pyproject.toml      # Runtime deps (fastapi, pydantic, pydantic-settings, uvicorn, python-multipart, pillow, supabase, pyjwt, httpx)
-│   ├── .env.example        # Documented app, CORS, Supabase Auth/JWT & room image storage placeholders
-│   ├── README.md           # Setup, env precedence, JWT/RLS/Project/Room/Image API policies, and unit test guide
-│   ├── app/                # FastAPI factory, core, dependencies, integrations, repositories, services, schemas, /api/v1
-│   └── tests/              # Isolated stdlib unittest suite (config, CORS, errors, health, JWT/JWKS, RLS, projects, rooms, images)
+├── api/                    # Python 3.12 FastAPI + RQ backend (`/api/v1/health*`, `/auth/me`, `/projects*`, `.../rooms*`, `.../image`, `/jobs*`)
+│   ├── pyproject.toml      # Runtime deps (fastapi, pydantic, pydantic-settings, uvicorn, python-multipart, pillow, supabase, pyjwt, httpx, rq, redis)
+│   ├── .env.example        # Documented app, CORS, Supabase Auth/JWT, storage & Redis job placeholders
+│   ├── README.md           # Setup, env precedence, JWT/RLS/Project/Room/Image/Job API policies & test guide
+│   ├── app/                # FastAPI factory, core, dependencies, integrations, jobs, repositories, services, schemas, /api/v1
+│   └── tests/              # Isolated + live local Redis stdlib unittest suite (config, CORS, auth, RLS, projects, rooms, images, jobs & worker)
 └── web/                    # Next.js App Router frontend (TypeScript strict, Tailwind CSS v4)
     ├── .env.example        # Public Supabase environment variable placeholders
     ├── public/images/      # Local hero, styles, transformations, furniture, and CTA imagery
@@ -90,6 +92,7 @@
 - [docs/PROJECT_API.md](./docs/PROJECT_API.md) — Project Management REST endpoints, lifecycle transitions, search/pagination, and atomic safe deletion
 - [docs/ROOM_API.md](./docs/ROOM_API.md) — Room Management REST endpoints, Decimal budgets, active style validation, archived protection, and atomic safe deletion
 - [docs/ROOM_IMAGE_API.md](./docs/ROOM_IMAGE_API.md) — Private `room-originals` storage architecture, Pillow EXIF removal & normalization, signed URLs, CAS concurrency & frontend contract
+- [docs/BACKGROUND_JOBS.md](./docs/BACKGROUND_JOBS.md) — Redis + RQ worker stack, `public.background_jobs` durable state & RLS, lease fencing, idempotency, recovery & polling contract
 - [docs/AUTHENTICATION.md](./docs/AUTHENTICATION.md) — Supabase SSR auth flows, proxy cookie refresh, recovery verification, and dashboard settings
 - [docs/AUTH_SECURITY_AUDIT.md](./docs/AUTH_SECURITY_AUDIT.md) — Security audit findings, hardening fixes, acceptance checklist, and launch blockers
 - [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Initial PostgreSQL schema, ERD, foreign key behavior, RLS policy matrix, and migration instructions
