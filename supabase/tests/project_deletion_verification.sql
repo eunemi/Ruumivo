@@ -56,7 +56,7 @@ BEGIN
   SELECT public.delete_empty_project(v_empty_proj_a) INTO v_res;
   ASSERT v_res = 'not_found', 'User B must receive not_found for User A project';
 
-  -- User A cannot delete project with dependent rooms
+  -- User A cannot delete project with dependent rooms (neither via RPC nor direct DELETE)
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user_a::text, 'role', 'authenticated')::text, true);
   PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
@@ -64,6 +64,13 @@ BEGIN
 
   SELECT public.delete_empty_project(v_busy_proj_a) INTO v_res;
   ASSERT v_res = 'has_dependencies', 'Project containing rooms must return has_dependencies';
+
+  BEGIN
+    DELETE FROM public.projects WHERE id = v_busy_proj_a;
+    RAISE EXCEPTION 'Direct DELETE on non-empty project must be blocked by safe-delete trigger';
+  EXCEPTION
+    WHEN foreign_key_violation THEN NULL;
+  END;
 
   -- User A can delete empty project safely
   SELECT public.delete_empty_project(v_empty_proj_a) INTO v_res;
