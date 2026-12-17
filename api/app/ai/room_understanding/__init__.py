@@ -1,0 +1,77 @@
+"""Structured Vision AI room photograph understanding package."""
+
+from app.ai.room_understanding.instructions import (
+    ROOM_ANALYSIS_INSTRUCTION_VERSION,
+    build_room_understanding_instructions,
+    get_room_analysis_json_schema,
+)
+from app.ai.room_understanding.provenance import RoomAnalysisProvenance
+from app.ai.room_understanding.schemas import (
+    ANALYZED_ROOM_TYPES,
+    ROOM_ANALYSIS_SCHEMA_VERSION,
+    AnalyzedRoomType,
+    ArchitecturalFeatureObservation,
+    CeilingAnalysis,
+    DesignOpportunity,
+    DominantColorObservation,
+    FlooringAnalysis,
+    ImageSuitabilityAssessment,
+    LightingAnalysis,
+    MandatoryPreservationRule,
+    OpeningObservation,
+    PreservationConstraint,
+    RoomItemObservation,
+    RoomTypeAssessment,
+    RoomTypeComparison,
+    SpatialObservation,
+    VisionRoomAnalysisOutput,
+    VisibleMaterialObservation,
+)
+from app.ai.room_understanding.service import (
+    RoomAnalysisContext,
+    RoomAnalysisResult,
+    RoomAnalysisService,
+    RoomImageByteSource,
+)
+from app.ai.room_understanding.validation import (
+    MANDATORY_APPLICATION_PRESERVATION_RULES,
+    ROOM_ANALYSIS_DISCLAIMER,
+    build_room_type_comparison,
+    extract_deterministic_pixel_colors,
+    validate_and_normalize_analysis,
+)
+
+__all__ = [
+    "ANALYZED_ROOM_TYPES",
+    "MANDATORY_APPLICATION_PRESERVATION_RULES",
+    "ROOM_ANALYSIS_DISCLAIMER",
+    "ROOM_ANALYSIS_INSTRUCTION_VERSION",
+    "ROOM_ANALYSIS_SCHEMA_VERSION",
+    "AnalyzedRoomType",
+    "ArchitecturalFeatureObservation",
+    "CeilingAnalysis",
+    "DesignOpportunity",
+    "DominantColorObservation",
+    "FlooringAnalysis",
+    "ImageSuitabilityAssessment",
+    "LightingAnalysis",
+    "MandatoryPreservationRule",
+    "OpeningObservation",
+    "PreservationConstraint",
+    "RoomAnalysisContext",
+    "RoomAnalysisProvenance",
+    "RoomAnalysisResult",
+    "RoomAnalysisService",
+    "RoomImageByteSource",
+    "RoomItemObservation",
+    "RoomTypeAssessment",
+    "RoomTypeComparison",
+    "SpatialObservation",
+    "VisibleMaterialObservation",
+    "VisionRoomAnalysisOutput",
+    "build_room_type_comparison",
+    "build_room_understanding_instructions",
+    "extract_deterministic_pixel_colors",
+    "get_room_analysis_json_schema",
+    "validate_and_normalize_analysis",
+]
