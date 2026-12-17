@@ -869,6 +869,13 @@ class Settings(BaseSettings):
             "ai_max_output_images": self.ai_max_output_images,
             "ai_live_tests_enabled": self.ai_live_tests_enabled,
             "ai_test_adapters_enabled": self.ai_test_adapters_enabled,
+            "ai_generation_enabled": self.ai_generation_enabled,
+            "ai_generation_max_output_bytes": self.ai_generation_max_output_bytes,
+            "ai_generation_max_output_pixels": self.ai_generation_max_output_pixels,
+            "ai_generation_max_output_images": self.resolved_generation_max_output_images,
+            "ai_generation_timeout_seconds": self.resolved_generation_timeout_seconds,
+            "ai_generation_max_retries": self.resolved_generation_max_retries,
+            "ai_generation_live_tests_enabled": self.ai_generation_live_tests_enabled,
         }
 
 
