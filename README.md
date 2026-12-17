@@ -99,6 +99,7 @@
 - [docs/AI_COST_ESTIMATION.md](./docs/AI_COST_ESTIMATION.md) — AI & storage unit economics (`100`–`100k` rooms/mo in USD & INR) and spend-protection guardrails
 - [docs/AI_PROVIDER_INTEGRATION.md](./docs/AI_PROVIDER_INTEGRATION.md) — Provider-independent AI foundation (`api/app/ai/`), centralized `AI_*` settings, SSRF/EXIF media boundaries, errors, retries, usage contracts, and test verification
 - [docs/AI_ROOM_UNDERSTANDING.md](./docs/AI_ROOM_UNDERSTANDING.md) — Vision AI room understanding schemas (`v1.0.0`), authorization/consent/hash checks, Pillow color sampling, preservation rules, synthetic fixtures, and limitations
+- [docs/AI_PROMPT_ENGINE.md](./docs/AI_PROMPT_ENGINE.md) — Deterministic Interior Design Prompt Engine (`interior-v1.0.0`), 24 seeded style profiles, 7-tier conflict resolution, provider formatting, injection defense, and tests
 - [docs/AUTHENTICATION.md](./docs/AUTHENTICATION.md) — Supabase SSR auth flows, proxy cookie refresh, recovery verification, and dashboard settings
 - [docs/AUTH_SECURITY_AUDIT.md](./docs/AUTH_SECURITY_AUDIT.md) — Security audit findings, hardening fixes, acceptance checklist, and launch blockers
 - [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Initial PostgreSQL schema, ERD, foreign key behavior, RLS policy matrix, and migration instructions
