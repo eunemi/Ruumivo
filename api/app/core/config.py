@@ -383,6 +383,17 @@ class Settings(BaseSettings):
     ai_max_output_images: int = Field(default=1, ge=1, le=3)
     ai_live_tests_enabled: bool = Field(default=False)
     ai_test_adapters_enabled: bool = Field(default=False)
+    ai_generation_enabled: bool = Field(default=False)
+    ai_generation_max_output_bytes: int = Field(
+        default=20 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024
+    )
+    ai_generation_max_output_pixels: int = Field(
+        default=16_777_216, ge=65_536, le=67_108_864
+    )
+    ai_generation_max_output_images: int | None = Field(default=None, ge=1, le=3)
+    ai_generation_timeout_seconds: float | None = Field(default=None, ge=1.0, le=600.0)
+    ai_generation_max_retries: int | None = Field(default=None, ge=0, le=3)
+    ai_generation_live_tests_enabled: bool = Field(default=False)
 
     @field_validator("app_name", mode="before")
     @classmethod
@@ -615,6 +626,26 @@ class Settings(BaseSettings):
                 "AI_TEST_ADAPTERS_ENABLED must be true to select deterministic_test AI adapters."
             )
 
+        if self.ai_generation_enabled and not self.ai_enabled:
+            raise ValueError("AI_ENABLED must be true before enabling AI_GENERATION_ENABLED.")
+
+        if self.ai_generation_enabled and not self.is_ai_image_configured:
+            raise ValueError(
+                "AI_IMAGE_PROVIDER and AI_IMAGE_MODEL must be configured before enabling AI_GENERATION_ENABLED."
+            )
+
+        if self.ai_generation_live_tests_enabled and not (
+            self.ai_enabled and self.ai_generation_enabled
+        ):
+            raise ValueError(
+                "AI_ENABLED and AI_GENERATION_ENABLED must be true to enable AI_GENERATION_LIVE_TESTS_ENABLED."
+            )
+
+        if self.resolved_generation_timeout_seconds > self.job_default_timeout_seconds:
+            raise ValueError(
+                "Resolved AI generation timeout must not exceed JOB_DEFAULT_TIMEOUT_SECONDS."
+            )
+
         if self.supabase_jwt_issuer is not None:
             if not self.supabase_url:
                 raise ValueError(
@@ -700,6 +731,16 @@ class Settings(BaseSettings):
                     "Deterministic test AI adapters cannot be configured when APP_ENV=production."
                 )
 
+            if self.ai_generation_enabled:
+                raise ValueError(
+                    "AI_GENERATION_ENABLED must be false when APP_ENV=production until stakeholder approval."
+                )
+
+            if self.ai_generation_live_tests_enabled:
+                raise ValueError(
+                    "AI_GENERATION_LIVE_TESTS_ENABLED must be false when APP_ENV=production."
+                )
+
         return self
 
     @property
@@ -772,6 +813,27 @@ class Settings(BaseSettings):
         """Returns trusted project JWKS endpoint derived solely from validated issuer URL."""
         issuer = self.resolved_supabase_jwt_issuer
         return f"{issuer}/.well-known/jwks.json" if issuer else None
+
+    @property
+    def resolved_generation_max_output_images(self) -> int:
+        """Returns effective output image limit, reusing AI_MAX_OUTPUT_IMAGES unless overridden."""
+        if self.ai_generation_max_output_images is not None:
+            return min(self.ai_generation_max_output_images, self.ai_max_output_images)
+        return self.ai_max_output_images
+
+    @property
+    def resolved_generation_timeout_seconds(self) -> float:
+        """Returns effective generation timeout, bounded by AI_REQUEST_TIMEOUT_SECONDS."""
+        if self.ai_generation_timeout_seconds is not None:
+            return min(self.ai_generation_timeout_seconds, self.ai_request_timeout_seconds)
+        return self.ai_request_timeout_seconds
+
+    @property
+    def resolved_generation_max_retries(self) -> int:
+        """Returns effective retry limit, reusing AI_MAX_RETRIES unless explicitly bounded."""
+        if self.ai_generation_max_retries is not None:
+            return min(self.ai_generation_max_retries, self.ai_max_retries)
+        return self.ai_max_retries
 
     def safe_summary(self) -> dict[str, Any]:
         """Returns strictly non-secret configuration fields safe for startup logs."""
