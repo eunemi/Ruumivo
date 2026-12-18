@@ -35,6 +35,7 @@ export const PROTECTED_ROUTES = [
   "/settings",
   "/designer",
   "/projects",
+  "/admin",
 ] as const;
 
 /**
