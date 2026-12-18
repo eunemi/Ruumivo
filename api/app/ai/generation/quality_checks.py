@@ -10,7 +10,12 @@ from PIL import Image, ImageStat
 
 from app.ai.contracts import GeneratedImageArtifact
 from app.ai.errors import AIInvalidResponseError
-from app.ai.generation.schemas import GeneratedOutputItem, GenerationQualityMetrics
+from app.ai.generation.schemas import (
+    AspectRatioCompatibility,
+    GeneratedOutputItem,
+    GenerationQualityMetrics,
+    ProviderSafetyStatus,
+)
 
 MIN_CHANNEL_VARIANCE_STDDEV = 1.5
 MAX_ASPECT_RATIO_DELTA = 0.35
@@ -25,6 +30,7 @@ def assess_generated_output_quality(
     provider: str,
     model_id: str,
     provider_request_id: str | None = None,
+    provider_safety_status: ProviderSafetyStatus = "not_evaluated",
 ) -> GenerationQualityMetrics:
     """Evaluates generated output technical quality, rejecting blank/uniform/distorted artifacts.
 
@@ -68,7 +74,9 @@ def assess_generated_output_quality(
         )
 
     warnings_list: list[str] = []
+    aspect_compatibility: AspectRatioCompatibility = "compatible"
     if aspect_delta > WARN_ASPECT_RATIO_DELTA:
+        aspect_compatibility = "minor_shift"
         warnings_list.append(
             f"Generated output aspect ratio shifted by {aspect_delta:.0%} relative to reference room."
         )
@@ -78,9 +86,14 @@ def assess_generated_output_quality(
         )
 
     status = "passed_with_warnings" if warnings_list else "passed"
+    visual_status = "requires_review" if warnings_list else "not_evaluated"
     return GenerationQualityMetrics(
         technical_status=status,
         geometry_validation_status="not_evaluated",
+        structural_review_status="not_evaluated",
+        visual_review_status=visual_status,
+        provider_safety_status=provider_safety_status,
+        aspect_ratio_compatibility=aspect_compatibility,
         output_width=artifact.width,
         output_height=artifact.height,
         aspect_ratio_delta=round(aspect_delta, 4),
