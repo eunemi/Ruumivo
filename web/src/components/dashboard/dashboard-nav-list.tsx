@@ -30,7 +30,11 @@ function DashboardNavRow({
     const isActive =
       item.href === "/dashboard"
         ? pathname === "/dashboard"
-        : pathname === item.href;
+        : item.href === "/designer"
+          ? pathname === "/designer" ||
+            (pathname.startsWith("/projects/") &&
+              pathname.endsWith("/designer"))
+          : pathname === item.href;
 
     return (
       <Link
