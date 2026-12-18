@@ -15,11 +15,14 @@ from app.core.errors import ErrorResponse
 from app.dependencies.auth import get_current_user
 from app.dependencies.database import get_user_supabase_client
 from app.integrations.generated_design_storage import GeneratedDesignStorageGateway
+from app.integrations.storage import RoomImageStorageGateway
 from app.repositories.ai_persistence import AIPersistenceRepository
 from app.repositories.projects import ProjectRepository
 from app.repositories.rooms import RoomRepository
 from app.schemas.auth import AuthenticatedUser
 from app.schemas.designs import (
+    DesignComparisonResponse,
+    DesignSourceImageUrlResponse,
     GeneratedDesignDetailResponse,
     GeneratedDesignImageUrlResponse,
     GeneratedDesignListResponse,
@@ -73,11 +76,17 @@ def _get_design_service(
         storage=storage,
         project_repository=project_repo,
     )
+    room_image_storage = RoomImageStorageGateway(
+        settings=settings,
+        http_client=http_client,
+    )
     return DesignRetrievalApiService(
         project_repository=project_repo,
         room_repository=room_repo,
         workflow_repository=wf_repo,
         retrieval_service=retrieval,
+        room_image_storage=room_image_storage,
+        room_image_signed_url_ttl_seconds=settings.room_image_signed_url_ttl_seconds,
     )
 
 
@@ -148,6 +157,60 @@ async def get_room_design_image(
 ) -> GeneratedDesignImageUrlResponse:
     _apply_no_store(response)
     return await service.get_design_image_url(
+        user_id=current_user.user_id,
+        project_id=project_id,
+        room_id=room_id,
+        design_id=design_id,
+    )
+
+
+@router.get(
+    "/{design_id}/comparison",
+    response_model=DesignComparisonResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Retrieve comparison metadata and exact historical source revision for a generated design",
+    description=(
+        "Verifies caller ownership, room membership, and publishable design state, then returns "
+        "design metadata, safe geometry evaluation categories, and the exact immutable "
+        "`source_image_version_id` photograph metadata / short-TTL signed URL (never substituting "
+        "the room's latest photograph if historical media is deleted or missing)."
+    ),
+    responses=_DESIGN_ERRORS,
+)
+async def get_room_design_comparison(
+    project_id: Annotated[UUID, Path(description="Parent project UUID.")],
+    room_id: Annotated[UUID, Path(description="Target room UUID.")],
+    design_id: Annotated[UUID, Path(description="Target generated design UUID.")],
+    response: Response,
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    service: Annotated[DesignRetrievalApiService, Depends(_get_design_service)],
+) -> DesignComparisonResponse:
+    _apply_no_store(response)
+    return await service.get_design_comparison(
+        user_id=current_user.user_id,
+        project_id=project_id,
+        room_id=room_id,
+        design_id=design_id,
+    )
+
+
+@router.get(
+    "/{design_id}/source-image",
+    response_model=DesignSourceImageUrlResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Refresh short-lived signed URL for a design's exact historical source photograph revision",
+    responses=_DESIGN_ERRORS,
+)
+async def get_room_design_source_image(
+    project_id: Annotated[UUID, Path(description="Parent project UUID.")],
+    room_id: Annotated[UUID, Path(description="Target room UUID.")],
+    design_id: Annotated[UUID, Path(description="Target generated design UUID.")],
+    response: Response,
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    service: Annotated[DesignRetrievalApiService, Depends(_get_design_service)],
+) -> DesignSourceImageUrlResponse:
+    _apply_no_store(response)
+    return await service.get_design_source_image_url(
         user_id=current_user.user_id,
         project_id=project_id,
         room_id=room_id,
