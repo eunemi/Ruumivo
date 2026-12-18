@@ -4,6 +4,7 @@ import type {
   RedesignIntensity,
   RoomType,
   StyleCategory,
+  VariationMode,
 } from "@/types/designer";
 
 export const ROOM_IMAGE_MAX_BYTES = 15 * 1024 * 1024; // 15 MiB (matches FastAPI ROOM_IMAGE_MAX_BYTES)
@@ -22,6 +23,33 @@ export const MAX_SHORT_TEXT_LENGTH = 120;
 export const MAX_BUDGET_AMOUNT = 9_999_999_999.99;
 export const DEFAULT_CONSENT_POLICY_VERSION = "dpdp-v1";
 export const FIXED_OUTPUT_COUNT = 1;
+export const MAX_VARIATIONS_PER_GROUP = 4;
+
+export const VARIATION_MODE_OPTIONS: ReadonlyArray<{
+  readonly value: VariationMode;
+  readonly label: string;
+  readonly description: string;
+}> = [
+  {
+    value: "single",
+    label: "Single Design",
+    description: "One focused interior concept using your selected style.",
+  },
+  {
+    value: "same_style",
+    label: "Same-Style Variations",
+    description:
+      "Up to 4 distinct interpretations of furniture, textures, lighting, and accents within one style.",
+  },
+  {
+    value: "different_styles",
+    label: "Different-Style Variations",
+    description:
+      "Compare 2 to 4 approved interior styles generated from the same source photograph.",
+  },
+];
+
+export const VARIATION_COUNT_OPTIONS: ReadonlyArray<number> = [1, 2, 3, 4];
 
 export const POLL_INITIAL_MS = 2000;
 export const POLL_BACKOFF_STEPS_MS: ReadonlyArray<number> = [
