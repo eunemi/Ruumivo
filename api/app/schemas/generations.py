@@ -47,6 +47,26 @@ DesignAvailability = Literal[
     "unavailable",
 ]
 
+VariationMode = Literal["single", "same_style", "different_styles"]
+
+VariationExecutionStatus = Literal[
+    "queued",
+    "running",
+    "succeeded",
+    "failed",
+    "cancelled",
+]
+
+GroupExecutionStatus = Literal[
+    "queued",
+    "running",
+    "completed",
+    "partially_completed",
+    "failed",
+    "cancelled",
+    "reconciliation_required",
+]
+
 
 class GenerationSubmitRequest(BaseModel):
     """Strict generation submission request rejecting arbitrary provider/model/path/prompt fields."""
@@ -56,6 +76,21 @@ class GenerationSubmitRequest(BaseModel):
     interior_style_id: UUID | None = Field(
         default=None,
         description="Optional override for room's saved preferred_style_id (must be active).",
+    )
+    variation_mode: VariationMode = Field(
+        default="single",
+        description="Generation mode: single (default), same_style, or different_styles.",
+    )
+    variation_count: int | None = Field(
+        default=None,
+        ge=1,
+        le=4,
+        description="Requested number of design concepts (1-4; defaults to 1 for single mode).",
+    )
+    interior_style_ids: list[UUID] = Field(
+        default_factory=list,
+        max_length=4,
+        description="Distinct active interior style UUIDs required for different_styles mode.",
     )
     color_palette: ColorPalettePreference | None = Field(
         default=None,
@@ -137,6 +172,25 @@ class GenerationSubmitRequest(BaseModel):
             raise ValueError("budget_max must be greater than or equal to budget_min.")
         if self.design_notes is not None and len(self.design_notes) > ROOM_DESIGN_NOTES_MAX_LENGTH:
             raise ValueError(f"design_notes must not exceed {ROOM_DESIGN_NOTES_MAX_LENGTH} characters.")
+        if self.variation_mode == "single":
+            if self.variation_count is not None and self.variation_count != 1:
+                raise ValueError("variation_count must be 1 when variation_mode is 'single'.")
+            if len(self.interior_style_ids) > 1:
+                raise ValueError("Single generation mode accepts at most one interior style.")
+        elif self.variation_mode == "same_style":
+            count = self.variation_count
+            if count is None or count < 1 or count > 4:
+                raise ValueError("variation_count between 1 and 4 is required for same_style mode.")
+            if len(self.interior_style_ids) > 1:
+                raise ValueError("same_style mode accepts only one interior style selection.")
+        elif self.variation_mode == "different_styles":
+            count = self.variation_count if self.variation_count is not None else len(self.interior_style_ids)
+            if count < 2 or count > 4:
+                raise ValueError("different_styles mode requires between 2 and 4 distinct styles.")
+            if len(self.interior_style_ids) != count:
+                raise ValueError("interior_style_ids length must match variation_count in different_styles mode.")
+            if len(set(self.interior_style_ids)) != len(self.interior_style_ids):
+                raise ValueError("interior_style_ids must contain distinct styles in different_styles mode.")
         return self
 
 
@@ -149,6 +203,41 @@ class GenerationErrorSummary(BaseModel):
     message: str = Field(description="Safe actionable explanation.")
 
 
+class GroupProgressCounts(BaseModel):
+    """Mutually consistent durable item counts derived from variation records."""
+
+    model_config = ConfigDict(frozen=True)
+
+    requested_count: int = Field(ge=1, le=4)
+    queued_count: int = Field(ge=0, le=4)
+    running_count: int = Field(ge=0, le=4)
+    terminal_count: int = Field(ge=0, le=4)
+    available_design_count: int = Field(ge=0, le=4)
+    failed_count: int = Field(ge=0, le=4)
+    cancelled_count: int = Field(ge=0, le=4)
+    unresolved_count: int = Field(ge=0, le=4)
+
+
+class VariationSummaryItem(BaseModel):
+    """User-safe per-variation summary omitting raw prompts, provider IDs, and Storage paths."""
+
+    model_config = ConfigDict(frozen=True)
+
+    variation_id: UUID
+    variation_index: int = Field(ge=0, le=3)
+    variation_label: str | None = None
+    interior_style_id: UUID | None = None
+    interior_style: str | None = None
+    execution_status: VariationExecutionStatus
+    current_stage: WorkflowStage
+    progress: int | None = Field(default=None, ge=0, le=100)
+    design_availability: DesignAvailability = "pending"
+    design_id: UUID | None = None
+    geometry_validation_status: str = "not_evaluated"
+    outcome_uncertain: bool = False
+    user_safe_error: GenerationErrorSummary | None = None
+
+
 class GenerationSubmitResponse(BaseModel):
     """HTTP 202 Accepted response returned once generation request is durably persisted."""
 
@@ -156,6 +245,8 @@ class GenerationSubmitResponse(BaseModel):
 
     generation_id: UUID = Field(description="Durable generation request UUID.")
     job_id: UUID = Field(description="Associated background_jobs UUID.")
+    variation_mode: VariationMode = "single"
+    requested_count: int = Field(default=1, ge=1, le=4)
     status: JobStatus = Field(description="Authoritative background job status.")
     stage: WorkflowStage = Field(description="Current AI workflow stage.")
     dispatch_state: Literal["enqueued", "pending_enqueue", "dispatch_failed"] = Field(
@@ -167,12 +258,15 @@ class GenerationSubmitResponse(BaseModel):
 
 
 class GenerationStatusResponse(BaseModel):
-    """Detailed authorized generation status uniting durable job + workflow + availability."""
+    """Detailed authorized generation status uniting durable job + workflow + variation summaries."""
 
     model_config = ConfigDict(frozen=True)
 
     generation_id: UUID
     job_id: UUID
+    variation_mode: VariationMode = "single"
+    requested_count: int = Field(default=1, ge=1, le=4)
+    group_status: GroupExecutionStatus = "queued"
     status: JobStatus
     current_stage: WorkflowStage
     progress: int | None = Field(default=None, ge=0, le=100)
@@ -182,7 +276,11 @@ class GenerationStatusResponse(BaseModel):
     started_at: datetime | None = None
     completed_at: datetime | None = None
     design_availability: DesignAvailability = "none"
+    available_design_count: int = Field(default=0, ge=0, le=4)
+    unresolved_count: int = Field(default=0, ge=0, le=4)
     available_design_ids: list[UUID] = Field(default_factory=list)
+    counts: GroupProgressCounts | None = None
+    variations: list[VariationSummaryItem] = Field(default_factory=list)
     outcome_uncertain: bool = False
     error: GenerationErrorSummary | None = None
 
@@ -196,6 +294,10 @@ class GenerationSummaryItem(BaseModel):
     job_id: UUID
     source_image_version_id: UUID
     interior_style_id: UUID | None = None
+    variation_mode: VariationMode = "single"
+    requested_count: int = Field(default=1, ge=1, le=4)
+    group_status: GroupExecutionStatus = "queued"
+    available_design_count: int = Field(default=0, ge=0, le=4)
     status: JobStatus
     current_stage: WorkflowStage
     design_availability: DesignAvailability
