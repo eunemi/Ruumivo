@@ -30,12 +30,17 @@ export const AUTH_LIFECYCLE_ROUTES = [
 /**
  * Implemented protected routes requiring a server-verified authenticated user session.
  */
-export const PROTECTED_ROUTES = ["/dashboard", "/settings"] as const;
+export const PROTECTED_ROUTES = [
+  "/dashboard",
+  "/settings",
+  "/designer",
+  "/projects",
+] as const;
 
 /**
  * Protected API route prefixes that return JSON 401/403 instead of HTML login redirects.
  */
-export const PROTECTED_API_ROUTES = ["/api/settings"] as const;
+export const PROTECTED_API_ROUTES = ["/api/settings", "/api/designer"] as const;
 
 /**
  * Future protected routes reserved for upcoming milestones (do not link or bypass as ready).
@@ -43,7 +48,6 @@ export const PROTECTED_API_ROUTES = ["/api/settings"] as const;
 export const PLANNED_PROTECTED_ROUTES = [
   "/studio",
   "/projects",
-  "/designer",
   "/saved-designs",
   "/wishlist",
   "/shopping-list",
@@ -57,7 +61,11 @@ const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/",
   "/dashboard",
   "/settings",
+  "/designer",
 ];
+
+const ROOM_DESIGNER_PATH_PATTERN =
+  /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/designer$/i;
 
 function matchesRoutePrefix(pathname: string, prefix: string): boolean {
   if (prefix === "/") {
@@ -98,5 +106,8 @@ export function isAuthNoStoreRoute(pathname: string): boolean {
  * Allowlist of currently implemented internal pathnames valid as redirect destinations after login/verification.
  */
 export function isSupportedPostAuthPath(pathname: string): boolean {
-  return SUPPORTED_POST_AUTH_PATHS.includes(pathname);
+  return (
+    SUPPORTED_POST_AUTH_PATHS.includes(pathname) ||
+    ROOM_DESIGNER_PATH_PATTERN.test(pathname)
+  );
 }
