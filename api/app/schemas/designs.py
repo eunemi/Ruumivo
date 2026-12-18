@@ -73,3 +73,102 @@ class GeneratedDesignImageUrlResponse(BaseModel):
             f"GeneratedDesignImageUrlResponse(design_id={self.design_id}, "
             f"content_type={self.content_type!r}, expires_in_seconds={self.expires_in_seconds})"
         )
+
+
+SourceAvailabilityStatus = Literal["available", "unavailable"]
+GeometryCategoryKey = Literal[
+    "openings",
+    "wall_boundaries",
+    "camera_perspective",
+    "ceiling_and_floor",
+    "fixed_architecture",
+]
+GeometryCategoryFindingStatus = Literal[
+    "verified",
+    "deviation_detected",
+    "insufficient_evidence",
+    "not_evaluated",
+]
+
+
+class ComparisonSourceImageSummary(BaseModel):
+    """Exact historical source photograph revision metadata & optional short-TTL signed URL."""
+
+    model_config = ConfigDict(frozen=True)
+
+    version_id: UUID
+    version_number: int | None = Field(default=None, ge=1)
+    availability: SourceAvailabilityStatus
+    unavailable_reason: str | None = None
+    width: int | None = Field(default=None, ge=1)
+    height: int | None = Field(default=None, ge=1)
+    content_type: AllowedDesignMime | None = None
+    created_at: datetime | None = None
+    signed_url: str | None = Field(default=None, repr=False)
+    expires_in_seconds: int | None = Field(default=None, ge=30, le=3600)
+
+    def __repr__(self) -> str:
+        return (
+            f"ComparisonSourceImageSummary(version_id={self.version_id}, "
+            f"availability={self.availability!r}, has_url={self.signed_url is not None})"
+        )
+
+
+class GeometryCategoryFinding(BaseModel):
+    """Sanitized category-level structural comparison finding omitting internal prompts or raw payloads."""
+
+    model_config = ConfigDict(frozen=True)
+
+    category: GeometryCategoryKey
+    label: str
+    status: GeometryCategoryFindingStatus
+    summary: str
+
+
+class ComparisonGeometrySummary(BaseModel):
+    """User-safe geometry evaluation summary omitting unvalidated accuracy percentages."""
+
+    model_config = ConfigDict(frozen=True)
+
+    acceptance_status: GeometryStatus
+    evaluation_method: str = "not_evaluated"
+    evaluated_at: datetime | None = None
+    perspective_status: str | None = None
+    aspect_ratio_compatible: bool | None = None
+    orientation_consistent: bool | None = None
+    suspected_cropping: bool | None = None
+    suspected_stretching: bool | None = None
+    categories: list[GeometryCategoryFinding] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+    disclaimer: str
+
+
+class DesignComparisonResponse(BaseModel):
+    """Authorized comparison payload binding a publishable design to its exact source revision."""
+
+    model_config = ConfigDict(frozen=True)
+
+    design: GeneratedDesignDetailResponse
+    redesign_intensity: str | None = None
+    source_image: ComparisonSourceImageSummary
+    geometry: ComparisonGeometrySummary
+
+
+class DesignSourceImageUrlResponse(BaseModel):
+    """Short-lived signed retrieval URL for a design's exact immutable source photograph revision."""
+
+    model_config = ConfigDict(frozen=True)
+
+    design_id: UUID
+    source_image_version_id: UUID
+    signed_url: str = Field(repr=False)
+    content_type: AllowedDesignMime
+    expires_in_seconds: int = Field(ge=30, le=3600)
+
+    def __repr__(self) -> str:
+        return (
+            f"DesignSourceImageUrlResponse(design_id={self.design_id}, "
+            f"source_image_version_id={self.source_image_version_id}, "
+            f"expires_in_seconds={self.expires_in_seconds})"
+        )
