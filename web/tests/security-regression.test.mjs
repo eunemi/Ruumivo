@@ -76,7 +76,7 @@ const { extractFirstName, getUserInitials } = await import(
 test("route classification separates public, guest, lifecycle, protected, and API paths", () => {
   assert.deepEqual(
     [...PROTECTED_ROUTES],
-    ["/dashboard", "/settings", "/designer", "/projects"],
+    ["/dashboard", "/settings", "/designer", "/projects", "/admin"],
   );
   assert.deepEqual(
     [...PROTECTED_API_ROUTES],
