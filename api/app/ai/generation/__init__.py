@@ -5,6 +5,13 @@ from app.ai.generation.artifacts import (
     TempArtifactRunHandle,
     TempArtifactWrite,
 )
+from app.ai.generation.idempotency import (
+    GenerationIdempotencyRecord,
+    GenerationIdempotencyState,
+    GenerationIdempotencyStore,
+    InMemoryGenerationIdempotencyStore,
+    compute_generation_operation_fingerprint,
+)
 from app.ai.generation.image_preparation import (
     compute_aspect_ratio_label,
     prepare_reference_image,
@@ -26,6 +33,7 @@ from app.ai.generation.quality_checks import (
 from app.ai.generation.schemas import (
     GENERATION_DISCLAIMER,
     GENERATION_PIPELINE_SCHEMA_VERSION,
+    AspectRatioCompatibility,
     GeneratedOutputItem,
     GenerationPipelineRequest,
     GenerationQualityMetrics,
@@ -33,7 +41,10 @@ from app.ai.generation.schemas import (
     GenerationSpendingAuthorization,
     GeometryValidationStatus,
     PreparedReferenceMetadata,
+    ProviderSafetyStatus,
+    StructuralReviewStatus,
     TechnicalValidationStatus,
+    VisualReviewStatus,
 )
 from app.ai.generation.service import IDEMPOTENCY_POLICY_NOTE, ImageGenerationService
 
@@ -41,7 +52,11 @@ __all__ = [
     "GENERATION_DISCLAIMER",
     "GENERATION_PIPELINE_SCHEMA_VERSION",
     "IDEMPOTENCY_POLICY_NOTE",
+    "AspectRatioCompatibility",
     "GeneratedOutputItem",
+    "GenerationIdempotencyRecord",
+    "GenerationIdempotencyState",
+    "GenerationIdempotencyStore",
     "GenerationPipelineRequest",
     "GenerationPreflightContext",
     "GenerationProvenance",
@@ -50,13 +65,18 @@ __all__ = [
     "GenerationSpendingAuthorization",
     "GeometryValidationStatus",
     "ImageGenerationService",
+    "InMemoryGenerationIdempotencyStore",
     "ManagedTempArtifactStore",
     "PreparedReferenceMetadata",
+    "ProviderSafetyStatus",
+    "StructuralReviewStatus",
     "TechnicalValidationStatus",
     "TempArtifactRunHandle",
     "TempArtifactWrite",
+    "VisualReviewStatus",
     "assess_generated_output_quality",
     "compute_aspect_ratio_label",
+    "compute_generation_operation_fingerprint",
     "decode_base64_image_output",
     "mark_duplicate_outputs",
     "normalize_remote_image_output",
