@@ -67,6 +67,9 @@ const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
 const ROOM_DESIGNER_PATH_PATTERN =
   /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/designer$/i;
 
+const ROOM_DESIGN_DETAIL_PATH_PATTERN =
+  /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/designs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function matchesRoutePrefix(pathname: string, prefix: string): boolean {
   if (prefix === "/") {
     return pathname === "/";
@@ -108,6 +111,7 @@ export function isAuthNoStoreRoute(pathname: string): boolean {
 export function isSupportedPostAuthPath(pathname: string): boolean {
   return (
     SUPPORTED_POST_AUTH_PATHS.includes(pathname) ||
-    ROOM_DESIGNER_PATH_PATTERN.test(pathname)
+    ROOM_DESIGNER_PATH_PATTERN.test(pathname) ||
+    ROOM_DESIGN_DETAIL_PATH_PATTERN.test(pathname)
   );
 }
