@@ -202,6 +202,7 @@ def validate_generation_outputs(
             provider_request_id=response.provider_request_id,
         )
 
+        safety_status = "not_evaluated" if response.is_simulated else "passed"
         quality = assess_generated_output_quality(
             validated,
             reference_width=reference_width,
@@ -209,6 +210,7 @@ def validate_generation_outputs(
             provider=response.provider,
             model_id=response.model_id,
             provider_request_id=response.provider_request_id,
+            provider_safety_status=safety_status,
         )
         item_warnings = list(quality.warnings)
         if validated.content_type != expected_output_format:
@@ -218,6 +220,7 @@ def validate_generation_outputs(
             quality = quality.model_copy(
                 update={
                     "technical_status": "passed_with_warnings",
+                    "visual_review_status": "requires_review",
                     "warnings": tuple(item_warnings),
                 }
             )
