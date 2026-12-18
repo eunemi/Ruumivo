@@ -33,7 +33,8 @@ function DashboardNavRow({
         : item.href === "/designer"
           ? pathname === "/designer" ||
             (pathname.startsWith("/projects/") &&
-              pathname.endsWith("/designer"))
+              (pathname.endsWith("/designer") ||
+                pathname.includes("/designs/")))
           : pathname === item.href;
 
     return (
