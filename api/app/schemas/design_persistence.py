@@ -25,6 +25,8 @@ GenerationRequestStatus = Literal[
     "failed",
     "cancelled",
 ]
+VariationMode = Literal["single", "same_style", "different_styles"]
+VariationExecutionStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
 TechnicalStatus = Literal[
     "pending",
     "passed",
@@ -240,7 +242,8 @@ class DesignGenerationRequestRecord(BaseModel):
     prompt_package_schema_version: str
     generation_policy_version: str
     prompt_fingerprint: str
-    requested_output_count: int = Field(ge=1, le=3)
+    requested_output_count: int = Field(ge=1, le=4)
+    variation_mode: VariationMode = "single"
     idempotency_key: str | None = None
     request_fingerprint: str
     request_status: GenerationRequestStatus
@@ -261,7 +264,7 @@ class GeneratedDesignRecord(BaseModel):
     project_id: UUID
     room_id: UUID
     room_image_version_id: UUID
-    output_index: int = Field(ge=0, le=2)
+    output_index: int = Field(ge=0, le=3)
     storage_path: str
     content_type: AllowedDesignMime
     width: int = Field(ge=1)
@@ -302,6 +305,40 @@ class GeometryEvaluationRecord(BaseModel):
     created_at: datetime
 
 
+class DesignGenerationVariationRecord(BaseModel):
+    """Typed database record for `public.design_generation_variations`."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: UUID
+    generation_request_id: UUID
+    user_id: UUID
+    project_id: UUID
+    room_id: UUID
+    room_image_version_id: UUID
+    variation_index: int = Field(ge=0, le=3)
+    variation_directive_key: str | None = None
+    interior_style_id: UUID | None = None
+    preference_snapshot: dict[str, Any]
+    design_plan_snapshot: dict[str, Any] = Field(default_factory=dict)
+    prompt_template_version: str
+    prompt_fingerprint: str | None = None
+    provider_operation_id: UUID | None = None
+    execution_status: VariationExecutionStatus = "queued"
+    current_stage: str = "awaiting_worker"
+    progress: int | None = Field(default=None, ge=0, le=100)
+    geometry_validation_status: GeometryStatus = "not_evaluated"
+    design_availability: str = "pending"
+    design_id: UUID | None = None
+    outcome_uncertain: bool = False
+    error_code: str | None = None
+    user_safe_error_message: str | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
 class AIUsageRecord(BaseModel):
     """Typed database record for `public.ai_usage_records`."""
 
@@ -334,7 +371,7 @@ class PersistGeneratedDesignInput(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    output_index: int = Field(ge=0, le=2)
+    output_index: int = Field(ge=0, le=3)
     content_type: AllowedDesignMime
     width: int = Field(ge=1)
     height: int = Field(ge=1)
