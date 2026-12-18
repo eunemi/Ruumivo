@@ -17,6 +17,7 @@ import type {
   GenerationSubmitPayload,
   JobStatus,
   RedesignIntensity,
+  VariationMode,
 } from "@/types/designer";
 
 const UUID_PATTERN =
@@ -349,6 +350,10 @@ export function validateColorPalette(
 export function buildValidatedGenerationPayload(input: {
   readonly selectedStyleId: string | null;
   readonly selectedStyleIsActive: boolean;
+  readonly variationMode?: VariationMode;
+  readonly variationCount?: number;
+  readonly selectedStyleIds?: ReadonlyArray<string>;
+  readonly activeStyleIds?: ReadonlySet<string>;
   readonly colorPalette: ColorPalettePreference | null;
   readonly budgetMin: string;
   readonly budgetMax: string;
@@ -368,12 +373,42 @@ export function buildValidatedGenerationPayload(input: {
     } {
   const fieldErrors: Record<string, string> = {};
   const listErrors: string[] = [];
+  const mode: VariationMode = input.variationMode ?? "single";
+  const requestedCount =
+    mode === "single" ? 1 : (input.variationCount ?? 2);
 
-  if (!input.selectedStyleId || !isValidUuid(input.selectedStyleId)) {
-    fieldErrors.style = "Select an active interior style to continue.";
-  } else if (!input.selectedStyleIsActive) {
-    fieldErrors.style =
-      "Inactive styles cannot be selected for new generations. Choose an active style.";
+  if (mode === "different_styles") {
+    const picked = input.selectedStyleIds ?? [];
+    const unique = new Set(picked);
+    if (requestedCount < 2 || requestedCount > 4) {
+      fieldErrors.variationCount =
+        "Select between 2 and 4 distinct styles for different-style variations.";
+    } else if (picked.length !== requestedCount || unique.size !== picked.length) {
+      fieldErrors.style = `Select exactly ${requestedCount} distinct active interior styles.`;
+    } else {
+      for (const sid of picked) {
+        if (!isValidUuid(sid)) {
+          fieldErrors.style = "One or more selected style IDs are invalid.";
+          break;
+        }
+        if (input.activeStyleIds && !input.activeStyleIds.has(sid)) {
+          fieldErrors.style =
+            "One or more selected styles are inactive. Choose active styles only.";
+          break;
+        }
+      }
+    }
+  } else {
+    if (mode === "same_style" && (requestedCount < 1 || requestedCount > 4)) {
+      fieldErrors.variationCount =
+        "Select between 1 and 4 design concepts for same-style variations.";
+    }
+    if (!input.selectedStyleId || !isValidUuid(input.selectedStyleId)) {
+      fieldErrors.style = "Select an active interior style to continue.";
+    } else if (!input.selectedStyleIsActive) {
+      fieldErrors.style =
+        "Inactive styles cannot be selected for new generations. Choose an active style.";
+    }
   }
 
   const paletteCheck = validateColorPalette(input.colorPalette);
@@ -419,7 +454,17 @@ export function buildValidatedGenerationPayload(input: {
   return {
     ok: true,
     payload: {
-      interior_style_id: input.selectedStyleId as string,
+      ...(mode === "different_styles"
+        ? {
+            variation_mode: mode,
+            variation_count: requestedCount,
+            interior_style_ids: [...(input.selectedStyleIds ?? [])],
+          }
+        : {
+            interior_style_id: input.selectedStyleId as string,
+            variation_mode: mode,
+            variation_count: requestedCount,
+          }),
       color_palette: input.colorPalette ?? null,
       budget_min: budgetCheck.budgetMin,
       budget_max: budgetCheck.budgetMax,
@@ -461,10 +506,13 @@ export function computeCanonicalPayloadSignature(
     consent_policy_version: payload.consent_policy_version,
     currency: payload.currency,
     design_notes: payload.design_notes ?? null,
-    interior_style_id: payload.interior_style_id,
+    interior_style_id: payload.interior_style_id ?? null,
+    interior_style_ids: [...(payload.interior_style_ids ?? [])],
     items_to_preserve: [...payload.items_to_preserve],
     items_to_replace: [...payload.items_to_replace],
     redesign_intensity: payload.redesign_intensity,
+    variation_count: payload.variation_count ?? 1,
+    variation_mode: payload.variation_mode ?? "single",
   });
 }
 
