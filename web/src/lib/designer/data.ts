@@ -7,6 +7,7 @@ import { VERIFIED_LOCAL_STYLE_PREVIEWS } from "@/lib/designer/constants";
 import { isDesignerCurrency, isValidUuid } from "@/lib/designer/validation";
 import { requireVerifiedProfile } from "@/lib/supabase/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { DesignComparisonPageData } from "@/types/comparison";
 import type {
   DesignerCurrency,
   DesignerPageData,
@@ -311,6 +312,97 @@ export async function getDesignerPageData(
       initialGenerations,
       initialDesigns,
       initialBackendError,
+    },
+  };
+}
+
+export type DesignComparisonPageLoadResult =
+  | { readonly status: "ready"; readonly data: DesignComparisonPageData }
+  | { readonly status: "not_found"; readonly message: string }
+  | { readonly status: "error"; readonly message: string };
+
+/**
+ * Server-side auth, ownership, and room-membership gate for `/projects/[projectId]/rooms/[roomId]/designs/[designId]`.
+ * Design publication state and exact source revision are verified authoritatively by FastAPI.
+ */
+export async function getDesignComparisonPageData(
+  projectId: string,
+  roomId: string,
+  designId: string,
+): Promise<DesignComparisonPageLoadResult> {
+  const safeNextPath =
+    isValidUuid(projectId) && isValidUuid(roomId) && isValidUuid(designId)
+      ? `/projects/${projectId}/rooms/${roomId}/designs/${designId}`
+      : "/designer";
+
+  const session = await requireVerifiedProfile({ nextPath: safeNextPath });
+
+  if (
+    !isValidUuid(projectId) ||
+    !isValidUuid(roomId) ||
+    !isValidUuid(designId)
+  ) {
+    return {
+      status: "not_found",
+      message: "The requested design comparison could not be found.",
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+
+  const { data: projectRow, error: projectError } = await supabase
+    .from("projects")
+    .select("id, user_id, title, status")
+    .eq("id", projectId)
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+
+  if (projectError) {
+    return {
+      status: "error",
+      message:
+        "We could not verify access to this project right now. Please try again.",
+    };
+  }
+
+  if (!projectRow) {
+    return {
+      status: "not_found",
+      message: "This design comparison was not found or you do not have access.",
+    };
+  }
+
+  const { data: roomRow, error: roomError } = await supabase
+    .from("rooms")
+    .select("id, project_id, name")
+    .eq("id", roomId)
+    .eq("project_id", projectRow.id)
+    .maybeSingle();
+
+  if (roomError) {
+    return {
+      status: "error",
+      message: "We could not load this room right now. Please try again.",
+    };
+  }
+
+  if (!roomRow) {
+    return {
+      status: "not_found",
+      message: "This design comparison was not found or you do not have access.",
+    };
+  }
+
+  return {
+    status: "ready",
+    data: {
+      projectId: projectRow.id,
+      projectTitle: projectRow.title,
+      projectStatus: projectRow.status,
+      roomId: roomRow.id,
+      roomName: roomRow.name,
+      designId,
+      backendConfigured: isDesignerBackendConfigured(),
     },
   };
 }
