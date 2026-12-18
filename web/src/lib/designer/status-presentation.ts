@@ -98,6 +98,34 @@ export const WORKFLOW_STAGE_META: Readonly<
   },
 };
 
+export const GROUP_STATUS_META: Readonly<
+  Record<
+    string,
+    { readonly label: string; readonly variant: SemanticBadgeTone }
+  >
+> = {
+  queued: { label: "Queued", variant: "neutral" },
+  running: { label: "Generating", variant: "primary" },
+  completed: { label: "All Concepts Ready", variant: "success" },
+  partially_completed: { label: "Partially Completed", variant: "warning" },
+  failed: { label: "Failed", variant: "error" },
+  cancelled: { label: "Cancelled", variant: "neutral" },
+  reconciliation_required: { label: "Reconciliation Required", variant: "warning" },
+};
+
+export const VARIATION_EXECUTION_STATUS_META: Readonly<
+  Record<
+    string,
+    { readonly label: string; readonly variant: SemanticBadgeTone }
+  >
+> = {
+  queued: { label: "Queued", variant: "neutral" },
+  running: { label: "In Progress", variant: "primary" },
+  succeeded: { label: "Executed", variant: "success" },
+  failed: { label: "Failed", variant: "error" },
+  cancelled: { label: "Cancelled", variant: "neutral" },
+};
+
 export const JOB_STATUS_META: Readonly<
   Record<
     JobStatus,
