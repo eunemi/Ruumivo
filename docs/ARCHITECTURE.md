@@ -57,11 +57,11 @@ Initial foundation tables authored in `supabase/migrations/20261210000100_initia
 - `projects`: User-owned interior design projects (`draft`, `active`, `archived`) supporting multiple rooms.
 - `rooms`: Individual spaces within a project (`living_room`, `bedroom`, etc.), fixed-precision `NUMERIC(12, 2)` budget bounds, private photo object keys, and optional `preferred_style_id`.
 
-Planned future entities (not yet created):
-- `redesign_jobs`, `redesigns`, `design_variations`, `color_palettes`
-- `products`, `product_categories`, `retailers`, `product_recommendations`, `design_to_product_mappings`
-- `wishlists`, `shopping_lists`, `shopping_list_items`, `budget_estimates` (`board_items`)
-- `administrative_audit_logs`, `subscription_and_credit_records`, `3d_model_assets`
+- **Furniture Catalogue Foundation Prepared (`PART 13.1` — Migration Execution Pending):** `supabase/migrations/20261219000400_furniture_catalogue_schema.sql` defines the 13 normalized catalogue tables, `SECURITY INVOKER` public views, column-restricted `SELECT` grants, and zero public write access (reusing `interior_styles` and `rooms.room_type`), paired with `api/app/schemas/catalogue.py` and separate dev taxonomy seed `supabase/seeds/furniture_taxonomy_seed.sql`. See [docs/FURNITURE_CATALOGUE_ARCHITECTURE.md](./FURNITURE_CATALOGUE_ARCHITECTURE.md).
+- **Planned future entities (not yet created):**
+  - `admin RBAC`, `product_recommendations`, `design_to_product_mappings` (`PART 13.2`–`13.12`)
+  - `wishlists`, `shopping_lists`, `shopping_list_items`, `budget_estimates` (`board_items`)
+  - `administrative_audit_logs`, `subscription_and_credit_records`, `3d_model_assets`
 - **Authorization:** Strict Row Level Security (`(SELECT auth.uid()) = user_id` or inherited parent project ownership) paired with least-privilege table/column grants.
 - **Schema & Type Generation Workflow:** Versioned forward-only SQL migrations and RLS policies live under `supabase/migrations/`. Once applied to an authorized local or dev Supabase database, regenerate `web/src/types/database.ts` via `supabase gen types typescript` instead of hand-maintaining production database types.
 
