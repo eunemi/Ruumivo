@@ -230,8 +230,18 @@ async def execute_bounded_ai_operation(
             model_id=capability.model_id,
         )
 
-    effective_timeout = min(timeout_seconds, settings.ai_request_timeout_seconds)
-    max_attempts = 1 + settings.ai_max_retries
+    configured_timeout = (
+        settings.resolved_generation_timeout_seconds
+        if operation == "image_generation"
+        else settings.ai_request_timeout_seconds
+    )
+    configured_retries = (
+        settings.resolved_generation_max_retries
+        if operation == "image_generation"
+        else settings.ai_max_retries
+    )
+    effective_timeout = min(timeout_seconds, configured_timeout)
+    max_attempts = 1 + configured_retries
     attempt = 0
 
     while True:
