@@ -13,6 +13,10 @@ from app.jobs.tasks.diagnostic import (
     run_diagnostic_echo_task,
     validate_diagnostic_payload,
 )
+from app.jobs.tasks.generate_room_design import (
+    run_generate_room_design_task,
+    validate_generate_room_design_payload,
+)
 
 TaskValidator = Callable[[dict[str, Any]], dict[str, Any]]
 TaskHandler = Callable[[dict[str, Any], JobExecutionContext], dict[str, Any]]
@@ -37,6 +41,13 @@ TASK_REGISTRY: dict[str, RegisteredTaskSpec] = {
         allow_in_production=False,
         auto_retry_allowed=True,
     ),
+    "generate_room_design": RegisteredTaskSpec(
+        job_type="generate_room_design",
+        validator=validate_generate_room_design_payload,
+        handler=run_generate_room_design_task,
+        allow_in_production=False,
+        auto_retry_allowed=False,
+    ),
 }
 
 
@@ -58,6 +69,15 @@ def resolve_registered_task(
     if job_type == "diagnostic_echo" and not settings.enable_diagnostic_jobs:
         raise UnsupportedJobTypeError(
             message="Diagnostic background jobs are currently disabled."
+        )
+    if job_type == "generate_room_design" and (
+        settings.ai_generation_emergency_disable
+        or not settings.ai_enabled
+        or not settings.ai_generation_enabled
+        or not settings.ai_workflow_enabled
+    ):
+        raise UnsupportedJobTypeError(
+            message="AI room design generation jobs are currently disabled."
         )
     return spec
 
