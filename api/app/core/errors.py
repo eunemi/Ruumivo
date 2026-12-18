@@ -698,6 +698,142 @@ class GenerationIdempotencyConflictError(AppError):
         )
 
 
+class AIQuotaExceededError(AppError):
+    """Raised when daily/monthly generation quota is exhausted (HTTP 429)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Your AI generation quota for the current period has been reached.",
+        retry_after_seconds: int | None = None,
+    ) -> None:
+        headers = {"Cache-Control": "private, no-store"}
+        if retry_after_seconds is not None and retry_after_seconds > 0:
+            headers["Retry-After"] = str(retry_after_seconds)
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="AI_QUOTA_EXCEEDED",
+            message=message,
+            headers=headers,
+        )
+
+
+class AICreditsInsufficientError(AppError):
+    """Raised when internal non-monetary generation credits are insufficient (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Insufficient generation credits available for this request.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="AI_CREDITS_INSUFFICIENT",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AIConcurrencyLimitError(AppError):
+    """Raised when concurrent or pending group limit is reached (HTTP 429)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Active generation concurrency limit reached; wait for current requests to finish.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="AI_CONCURRENCY_LIMIT",
+            message=message,
+            headers={"Cache-Control": "private, no-store", "Retry-After": "10"},
+        )
+
+
+class AIRateLimitedHttpError(AppError):
+    """Raised when a layered transient rate limit is exceeded (HTTP 429)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Too many requests; please wait briefly before trying again.",
+        retry_after_seconds: int = 10,
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="AI_RATE_LIMITED",
+            message=message,
+            headers={
+                "Cache-Control": "private, no-store",
+                "Retry-After": str(max(1, retry_after_seconds)),
+            },
+        )
+
+
+class AIPricingUnavailableError(AppError):
+    """Raised when verified provider pricing is unavailable for a billable operation (HTTP 503)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Verified pricing configuration is unavailable; billable execution is paused.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="AI_PRICING_UNAVAILABLE",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AISpendingAuthorizationFailedError(AppError):
+    """Raised when durable spending authorization fails closed (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Durable spending authorization failed for this request.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="AI_SPENDING_AUTHORIZATION_FAILED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AIReconciliationRequiredError(AppError):
+    """Raised when unresolved billable liability blocks further spending (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "An unresolved AI operation requires reconciliation before proceeding.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="AI_RECONCILIATION_REQUIRED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AdminAuthorizationNotConfiguredError(AppError):
+    """Raised fail-closed because no verified server-side admin RBAC system exists yet (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Administrative authorization is not enabled in this environment.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="ADMIN_AUTHORIZATION_NOT_CONFIGURED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
 class ValidationIssue(BaseModel):
     """Safe validation error item omitting submitted raw input values."""
 
