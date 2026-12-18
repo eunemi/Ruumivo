@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime
 import time
+from typing import Any
 
 from app.ai.capabilities import CapabilityRegistry, create_default_capability_registry
 from app.ai.contracts import ImageGenerationRequest
@@ -26,9 +27,12 @@ from app.ai.generation.provenance import GenerationProvenance
 from app.ai.generation.schemas import (
     GENERATION_DISCLAIMER,
     GENERATION_PIPELINE_SCHEMA_VERSION,
+    AttachedGeometrySummary,
     GenerationPipelineRequest,
     GenerationResult,
+    GeometryValidationStatus,
     ProviderSafetyStatus,
+    StructuralReviewStatus,
     TechnicalValidationStatus,
     VisualReviewStatus,
 )
@@ -67,6 +71,7 @@ class ImageGenerationService:
         capability_registry: CapabilityRegistry | None = None,
         temp_artifact_store: ManagedTempArtifactStore | None = None,
         idempotency_store: GenerationIdempotencyStore | None = None,
+        geometry_service: Any | None = None,
     ) -> None:
         self._settings = settings
         self._registry = provider_registry
@@ -76,6 +81,7 @@ class ImageGenerationService:
             max_artifact_bytes=settings.ai_generation_max_output_bytes
         )
         self._idempotency_store = idempotency_store
+        self._geometry_service = geometry_service
 
     async def _release_or_lock_idempotency(
         self,
@@ -110,6 +116,9 @@ class ImageGenerationService:
         request: GenerationPipelineRequest,
         *,
         is_cancelled: Callable[[], bool] | None = None,
+        generated_observations: Any | None = None,
+        run_geometry_validation: bool = False,
+        allow_multimodal_geometry_check: bool = False,
     ) -> GenerationResult:
         """Executes end-to-end preflight, idempotency, prep, execution, validation, and cleanup."""
         started_ns = time.monotonic_ns()
@@ -274,14 +283,84 @@ class ImageGenerationService:
                 is_ephemeral_only=True,
             )
 
+            geometry_status: GeometryValidationStatus = "not_evaluated"
+            structural_status: StructuralReviewStatus = "not_evaluated"
+            geometry_summary: AttachedGeometrySummary | None = None
+
+            if self._geometry_service is not None and (
+                run_geometry_validation
+                or generated_observations is not None
+                or allow_multimodal_geometry_check
+            ):
+                from app.ai.geometry_preservation.schemas import GeometryComparisonRequest
+
+                comp_req = GeometryComparisonRequest(
+                    request_id=f"{request.request_id}-geom",
+                    idempotency_key=(
+                        f"{request.idempotency_key}-geom"
+                        if request.idempotency_key
+                        else None
+                    ),
+                    user_id=request.user_id,
+                    project=request.project,
+                    room=request.room,
+                    has_verified_ai_consent=request.has_verified_ai_consent,
+                    source_image_identity=preflight.expected_source_sha256,
+                    generated_output_identity=staged_items[0].sha256,
+                    original_room_analysis=request.room_analysis,
+                    generation_prompt_package=request.prompt_package,
+                    generated_output_item=staged_items[0],
+                    generated_width=staged_items[0].width,
+                    generated_height=staged_items[0].height,
+                    generated_image_observations=generated_observations,
+                    allow_multimodal_comparison=allow_multimodal_geometry_check,
+                    spending_authorization=request.spending_authorization,
+                )
+                geom_result = await self._geometry_service.validate_geometry(
+                    comp_req,
+                    original_raw_bytes=(
+                        prepared_image.data if allow_multimodal_geometry_check else None
+                    ),
+                )
+                geometry_status = geom_result.acceptance_status
+                structural_status = geom_result.acceptance_status
+                geometry_summary = AttachedGeometrySummary(
+                    schema_version=geom_result.schema_version,
+                    evaluation_policy_version=geom_result.evaluation_policy_version,
+                    evaluation_method=geom_result.evaluation_method,
+                    acceptance_status=geom_result.acceptance_status,
+                    evidence_coverage=geom_result.evidence_coverage,
+                    structural_deviation_count=len(geom_result.structural_deviations),
+                    critical_or_major_count=sum(
+                        1
+                        for d in geom_result.structural_deviations
+                        if d.severity in ("critical", "major")
+                    ),
+                    evaluated_categories=geom_result.evaluated_categories,
+                    unevaluated_categories=geom_result.unevaluated_categories,
+                    optional_weighted_score=(
+                        geom_result.optional_consistency_score.weighted_score
+                        if geom_result.optional_consistency_score is not None
+                        else None
+                    ),
+                    refinement_recommended=(
+                        geom_result.refinement_suggestion.should_refine
+                        if geom_result.refinement_suggestion is not None
+                        else False
+                    ),
+                    warnings=geom_result.warnings,
+                    limitations=geom_result.limitations,
+                )
+
             result = GenerationResult(
                 schema_version=GENERATION_PIPELINE_SCHEMA_VERSION,
                 status="succeeded",
                 technical_validation_status=overall_status,
-                geometry_validation_status="not_evaluated",
-                structural_review_status="not_evaluated",
+                geometry_validation_status=geometry_status,
+                structural_review_status=structural_status,
                 visual_review_status=visual_review,
                 provider_safety_status=safety_status,
+                geometry_validation=geometry_summary,
                 outputs=tuple(staged_items),
                 warnings=all_warnings,
                 usage=provider_response.usage,
