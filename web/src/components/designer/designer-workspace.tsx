@@ -20,6 +20,8 @@ import { RoomPhotoPanel } from "@/components/designer/room-photo-panel";
 import { RoomTypeSelector } from "@/components/designer/room-type-selector";
 import { ThemeSelector } from "@/components/designer/theme-selector";
 import { useGenerationPolling } from "@/components/designer/use-generation-polling";
+import { VariationConfiguration } from "@/components/designer/variation-configuration";
+import { VariationGallery } from "@/components/designer/variation-gallery";
 import { Card } from "@/components/ui";
 import {
   cancelGeneration,
@@ -53,6 +55,7 @@ import type {
   GenerationStatusResponse,
   RedesignIntensity,
   RoomType,
+  VariationMode,
 } from "@/types/designer";
 
 export interface DesignerWorkspaceProps {
@@ -80,6 +83,11 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
   const [selectedStyleId, setSelectedStyleId] = useState<string | null>(
     initialActiveStyleId,
   );
+  const [variationMode, setVariationMode] = useState<VariationMode>("single");
+  const [variationCount, setVariationCount] = useState<number>(2);
+  const [selectedVariationStyleIds, setSelectedVariationStyleIds] = useState<
+    ReadonlyArray<string>
+  >(initialActiveStyleId ? [initialActiveStyleId] : []);
   const [colorPalette, setColorPalette] =
     useState<ColorPalettePreference | null>(null);
   const [selectedPalettePresetId, setSelectedPalettePresetId] = useState<
@@ -159,6 +167,18 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
     }
     return map;
   }, [data.activeStyles, data.historicalSavedStyle]);
+
+  const activeStyleIds = useMemo(
+    () => new Set(data.activeStyles.map((s) => s.id)),
+    [data.activeStyles],
+  );
+  const selectedVariationStyles = useMemo(
+    () =>
+      selectedVariationStyleIds
+        .map((id) => stylesById.get(id))
+        .filter((s): s is DesignerStyleOption => Boolean(s)),
+    [selectedVariationStyleIds, stylesById],
+  );
 
   const selectedStyle = selectedStyleId
     ? (stylesById.get(selectedStyleId) ?? null)
@@ -302,8 +322,13 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
     if (!data.backendConfigured)
       return "AI backend (RUUMIVO_API_BASE_URL) is not configured yet.";
     if (!hasRoomPhoto) return "Upload a room photograph to continue.";
-    if (!selectedStyle || !selectedStyle.isActive)
+    if (variationMode === "different_styles") {
+      if (selectedVariationStyleIds.length !== variationCount) {
+        return `Select ${variationCount} distinct active interior styles.`;
+      }
+    } else if (!selectedStyle || !selectedStyle.isActive) {
       return "Select an active interior style.";
+    }
     if (hasActiveNonTerminalJob)
       return "Wait for the current generation to finish or cancel it first.";
     if (!consentConfirmed)
@@ -333,6 +358,10 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
     const validated = buildValidatedGenerationPayload({
       selectedStyleId,
       selectedStyleIsActive: Boolean(selectedStyle?.isActive),
+      variationMode,
+      variationCount: variationMode === "single" ? 1 : variationCount,
+      selectedStyleIds: selectedVariationStyleIds,
+      activeStyleIds,
       colorPalette,
       budgetMin,
       budgetMax,
@@ -522,22 +551,76 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
           elevation="sm"
           className="space-y-8 bg-surface lg:col-span-7"
         >
-          <InteriorStyleSelector
-            activeStyles={data.activeStyles}
-            historicalSavedStyle={data.historicalSavedStyle}
-            stylesLoadError={data.stylesLoadError}
-            selectedStyleId={selectedStyleId}
-            disabled={controlsDisabled}
-            fieldError={
-              submitAttempted && (!selectedStyle || !selectedStyle.isActive)
-                ? "Select an active interior style to continue."
-                : undefined
-            }
-            onSelectStyle={(styleId) => {
-              setSelectedStyleId(styleId);
-              setSubmitError(null);
-            }}
-          />
+          {variationMode !== "different_styles" ? (
+            <InteriorStyleSelector
+              activeStyles={data.activeStyles}
+              historicalSavedStyle={data.historicalSavedStyle}
+              stylesLoadError={data.stylesLoadError}
+              selectedStyleId={selectedStyleId}
+              disabled={controlsDisabled}
+              fieldError={
+                submitAttempted && (!selectedStyle || !selectedStyle.isActive)
+                  ? "Select an active interior style to continue."
+                  : undefined
+              }
+              onSelectStyle={(styleId) => {
+                setSelectedStyleId(styleId);
+                setSubmitError(null);
+              }}
+            />
+          ) : null}
+
+          <div className={variationMode !== "different_styles" ? "border-t border-border pt-6" : ""}>
+            <VariationConfiguration
+              mode={variationMode}
+              count={variationCount}
+              activeStyles={data.activeStyles}
+              selectedStyleIds={selectedVariationStyleIds}
+              disabled={controlsDisabled}
+              fieldError={
+                submitAttempted &&
+                variationMode === "different_styles" &&
+                selectedVariationStyleIds.length !== variationCount
+                  ? `Select exactly ${variationCount} distinct active interior styles.`
+                  : undefined
+              }
+              onChangeMode={(nextMode) => {
+                setVariationMode(nextMode);
+                if (nextMode === "different_styles" && variationCount < 2) {
+                  setVariationCount(2);
+                }
+                if (
+                  nextMode === "different_styles" &&
+                  selectedVariationStyleIds.length === 0 &&
+                  selectedStyleId
+                ) {
+                  setSelectedVariationStyleIds([selectedStyleId]);
+                }
+                setSubmitError(null);
+              }}
+              onChangeCount={(nextCount) => {
+                setVariationCount(nextCount);
+                if (selectedVariationStyleIds.length > nextCount) {
+                  setSelectedVariationStyleIds(
+                    selectedVariationStyleIds.slice(0, nextCount),
+                  );
+                }
+                setSubmitError(null);
+              }}
+              onToggleMultiStyle={(styleId) => {
+                setSelectedVariationStyleIds((prev) => {
+                  if (prev.includes(styleId)) {
+                    return prev.filter((id) => id !== styleId);
+                  }
+                  if (prev.length >= variationCount) {
+                    return prev;
+                  }
+                  return [...prev, styleId];
+                });
+                setSubmitError(null);
+              }}
+            />
+          </div>
 
           <div className="border-t border-border pt-6">
             <ThemeSelector />
@@ -603,6 +686,9 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
               roomName={data.room.name}
               roomType={savedRoomType}
               selectedStyle={selectedStyle}
+              variationMode={variationMode}
+              variationCount={variationCount}
+              selectedVariationStyles={selectedVariationStyles}
               colorPalette={colorPalette}
               selectedPaletteName={selectedPaletteName}
               budgetMin={budgetMin}
@@ -686,6 +772,21 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
               }
             />
           </Card>
+        ) : null}
+
+        {polling.status?.variations &&
+        polling.status.variations.length > 0 &&
+        data.backendConfigured &&
+        !sessionExpired ? (
+          <VariationGallery
+            projectId={data.project.id}
+            roomId={data.room.id}
+            roomName={data.room.name}
+            variations={polling.status.variations}
+            selectedDesignId={selectedDesignId}
+            onSelectPreferredDesign={(designId) => setSelectedDesignId(designId)}
+            onSessionExpired={handleSessionExpired}
+          />
         ) : null}
 
         {selectedDesignId && data.backendConfigured && !sessionExpired ? (
