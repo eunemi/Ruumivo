@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -163,6 +164,7 @@ class WorkerAttemptUnitTests(unittest.IsolatedAsyncioTestCase):
             env.update(
                 {
                     "APP_ENV": "testing",
+                    "PYTHONUNBUFFERED": "1",
                     "REDIS_URL": live_redis.url,
                 }
             )
@@ -172,21 +174,48 @@ class WorkerAttemptUnitTests(unittest.IsolatedAsyncioTestCase):
                 cwd=api_dir,
                 env=env,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
             )
             try:
-                time.sleep(0.5)
+                assert proc.stdout is not None
+                collected = bytearray()
+                deadline = time.monotonic() + 10.0
+                started = False
+                fd = proc.stdout.fileno()
+                while time.monotonic() < deadline:
+                    remaining = max(0.0, deadline - time.monotonic())
+                    ready, _, _ = select.select([fd], [], [], min(0.2, remaining))
+                    if ready:
+                        chunk = os.read(fd, 4096)
+                        if not chunk:
+                            break
+                        collected.extend(chunk)
+                        if b"Worker started" in collected:
+                            started = True
+                            break
+                    elif proc.poll() is not None:
+                        break
+                self.assertTrue(
+                    started,
+                    f"Worker did not log startup before timeout; output={collected.decode('utf-8', errors='replace')!r}",
+                )
+                # Allow worker.work(...) immediately after the startup log to register SIGTERM.
+                time.sleep(0.2)
                 proc.send_signal(signal.SIGTERM)
-                rc = proc.wait(timeout=5)
-                self.assertEqual(rc, 0)
+                trailing, _ = proc.communicate(timeout=5)
+                if trailing:
+                    collected.extend(trailing)
+                self.assertEqual(
+                    proc.returncode,
+                    0,
+                    f"Expected graceful exit 0; output={collected.decode('utf-8', errors='replace')!r}",
+                )
             finally:
                 if proc.poll() is None:
                     proc.kill()
                     proc.wait(timeout=2)
                 if proc.stdout:
                     proc.stdout.close()
-                if proc.stderr:
-                    proc.stderr.close()
 
 
 class LiveLocalRedisAndWorkerTests(unittest.TestCase):
