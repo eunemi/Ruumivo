@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 import warnings
 
 import httpx
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.ai.contracts import (
     AllowedImageMime,
@@ -141,14 +141,36 @@ def _decode_pillow_image(
                 )
 
             img.load()
-            # Re-encode cleanly when normalizing generated response payloads to guarantee stripped bytes.
+            # Apply orientation correction and re-encode only when metadata removal is needed,
+            # avoiding unnecessary recompression on clean payloads.
             if as_response_error and has_sensitive_info:
                 out_buf = io.BytesIO()
-                save_img = img.convert("RGB") if fmt == "JPEG" and img.mode != "RGB" else img.copy()
+                transposed = ImageOps.exif_transpose(img)
                 try:
-                    save_img.save(out_buf, format=fmt)
+                    width, height = transposed.size
+                    if (
+                        width < min_dimension
+                        or height < min_dimension
+                        or width > max_dimension
+                        or height > max_dimension
+                        or width * height > max_pixels
+                    ):
+                        raise AIInvalidResponseError(
+                            message="Normalized generated image dimensions fall outside permitted bounds."
+                        )
+                    save_img = (
+                        transposed.convert("RGB")
+                        if fmt == "JPEG" and transposed.mode != "RGB"
+                        else transposed
+                    )
+                    try:
+                        save_img.save(out_buf, format=fmt)
+                    finally:
+                        if save_img is not transposed:
+                            save_img.close()
                 finally:
-                    save_img.close()
+                    if transposed is not img:
+                        transposed.close()
                 cleaned_bytes = out_buf.getvalue()
             else:
                 cleaned_bytes = raw_bytes
