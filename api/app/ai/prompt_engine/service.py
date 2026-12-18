@@ -37,6 +37,10 @@ from app.ai.prompt_engine.validation import (
     strip_untrusted_notes_block,
     validate_rendered_prompt_invariants,
 )
+from app.ai.prompt_engine.variations import (
+    SameStyleVariationDirective,
+    get_same_style_directive,
+)
 from app.ai.room_understanding.schemas import ROOM_ANALYSIS_SCHEMA_VERSION
 from app.ai.room_understanding.service import RoomAnalysisResult
 from app.core.config import Settings
@@ -87,6 +91,8 @@ class InteriorPromptService:
         options: PromptGenerationOptions | None = None,
         expected_source_sha256: str | None = None,
         fail_on_blocking_conflict: bool = True,
+        variation_index: int = 0,
+        variation_directive: SameStyleVariationDirective | None = None,
     ) -> GenerationPromptPackage:
         """Builds and validates a complete provider-aware GenerationPromptPackage deterministically."""
         started_ns = time.monotonic_ns()
@@ -164,6 +170,8 @@ class InteriorPromptService:
             include_inline_avoidances=use_inline_avoid,
             compact_optional_details=False,
         )
+        if variation_directive is not None:
+            rendered_text = f"{rendered_text}\n\n{variation_directive.render_prompt_block(variation_index)}"
         if len(rendered_text) > self._max_prompt_chars:
             compacted = True
             rendered_text = render_interior_prompt_v1(
@@ -172,6 +180,12 @@ class InteriorPromptService:
                 include_inline_avoidances=use_inline_avoid,
                 compact_optional_details=True,
             )
+            if variation_directive is not None:
+                rendered_text = (
+                    f"{rendered_text}\n\n"
+                    f"13. VARIATION CREATIVE DIRECTION (Concept {variation_index + 1} — {variation_directive.label}):\n"
+                    f"- {variation_directive.furniture_arrangement_cue}"
+                )
             if len(rendered_text) > self._max_prompt_chars:
                 rendered_text, stripped = strip_untrusted_notes_block(rendered_text)
                 if stripped:
@@ -260,3 +274,34 @@ class InteriorPromptService:
             warnings=tuple(warnings),
             provenance=provenance,
         )
+
+    def build_variation_prompt_package(
+        self,
+        *,
+        room_analysis: RoomAnalysisResult,
+        preferences: DesignPreferences,
+        variation_index: int,
+        apply_same_style_directive: bool,
+        target_provider: str | None = None,
+        target_model: str | None = None,
+        expected_source_sha256: str | None = None,
+        fail_on_blocking_conflict: bool = True,
+    ) -> tuple[GenerationPromptPackage, str | None]:
+        """Builds a single-output validated prompt package for one variation slot.
+
+        Applies deterministic creative variation cues strictly for `same_style` runs;
+        never invents provider creativity/seed parameters or alters preservation rules.
+        """
+        directive = get_same_style_directive(variation_index) if apply_same_style_directive else None
+        pkg = self.build_prompt_package(
+            room_analysis=room_analysis,
+            preferences=preferences,
+            target_provider=target_provider,
+            target_model=target_model,
+            options=PromptGenerationOptions(output_count=1, output_format="image/jpeg"),
+            expected_source_sha256=expected_source_sha256,
+            fail_on_blocking_conflict=fail_on_blocking_conflict,
+            variation_index=variation_index,
+            variation_directive=directive,
+        )
+        return pkg, (directive.key if directive is not None else None)
