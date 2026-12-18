@@ -28,9 +28,29 @@ TechnicalValidationStatus = Literal[
 ]
 AspectRatioCompatibility = Literal["compatible", "minor_shift", "incompatible", "not_evaluated"]
 ProviderSafetyStatus = Literal["passed", "rejected", "not_evaluated"]
-StructuralReviewStatus = Literal["not_evaluated"]
+StructuralReviewStatus = Literal["not_evaluated", "accepted", "review_required", "rejected"]
 VisualReviewStatus = Literal["not_evaluated", "requires_review"]
-GeometryValidationStatus = Literal["not_evaluated"]
+GeometryValidationStatus = Literal["not_evaluated", "accepted", "review_required", "rejected"]
+
+
+class AttachedGeometrySummary(BaseModel):
+    """Typed structural consistency summary attached by PART 12.6 without discarding outputs."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: str = Field(min_length=1, max_length=32)
+    evaluation_policy_version: str = Field(min_length=1, max_length=32)
+    evaluation_method: str = Field(min_length=3, max_length=64)
+    acceptance_status: GeometryValidationStatus
+    evidence_coverage: float = Field(ge=0.0, le=1.0)
+    structural_deviation_count: int = Field(ge=0)
+    critical_or_major_count: int = Field(ge=0)
+    evaluated_categories: tuple[str, ...] = ()
+    unevaluated_categories: tuple[str, ...] = ()
+    optional_weighted_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    refinement_recommended: bool = False
+    warnings: tuple[str, ...] = ()
+    limitations: tuple[str, ...] = ()
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -190,6 +210,7 @@ class GenerationResult(BaseModel):
     structural_review_status: StructuralReviewStatus = "not_evaluated"
     visual_review_status: VisualReviewStatus = "not_evaluated"
     provider_safety_status: ProviderSafetyStatus = "not_evaluated"
+    geometry_validation: AttachedGeometrySummary | None = None
     outputs: tuple[GeneratedOutputItem, ...] = Field(min_length=1, max_length=3)
     warnings: tuple[str, ...] = ()
     usage: AIUsageMetadata
