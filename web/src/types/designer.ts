@@ -56,6 +56,51 @@ export type DesignAvailability =
   | "rejected"
   | "unavailable";
 
+export type VariationMode = "single" | "same_style" | "different_styles";
+
+export type VariationExecutionStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+
+export type GroupExecutionStatus =
+  | "queued"
+  | "running"
+  | "completed"
+  | "partially_completed"
+  | "failed"
+  | "cancelled"
+  | "reconciliation_required";
+
+export interface GroupProgressCounts {
+  readonly requested_count: number;
+  readonly queued_count: number;
+  readonly running_count: number;
+  readonly terminal_count: number;
+  readonly available_design_count: number;
+  readonly failed_count: number;
+  readonly cancelled_count: number;
+  readonly unresolved_count: number;
+}
+
+export interface VariationSummaryItem {
+  readonly variation_id: string;
+  readonly variation_index: number;
+  readonly variation_label: string | null;
+  readonly interior_style_id: string | null;
+  readonly interior_style: string | null;
+  readonly execution_status: VariationExecutionStatus;
+  readonly current_stage: WorkflowStage;
+  readonly progress: number | null;
+  readonly design_availability: DesignAvailability;
+  readonly design_id: string | null;
+  readonly geometry_validation_status: GeometryValidationStatus;
+  readonly outcome_uncertain: boolean;
+  readonly user_safe_error: GenerationErrorSummary | null;
+}
+
 export type GeometryValidationStatus =
   | "accepted"
   | "review_required"
@@ -112,7 +157,10 @@ export interface RoomPatchResponse {
 }
 
 export interface GenerationSubmitPayload {
-  readonly interior_style_id: string;
+  readonly interior_style_id?: string | null;
+  readonly variation_mode?: VariationMode;
+  readonly variation_count?: number;
+  readonly interior_style_ids?: ReadonlyArray<string>;
   readonly color_palette?: ColorPalettePreference | null;
   readonly budget_min?: string | null;
   readonly budget_max?: string | null;
@@ -133,6 +181,8 @@ export interface GenerationErrorSummary {
 export interface GenerationSubmitResponse {
   readonly generation_id: string;
   readonly job_id: string;
+  readonly variation_mode?: VariationMode;
+  readonly requested_count?: number;
   readonly status: JobStatus;
   readonly stage: WorkflowStage;
   readonly dispatch_state: "enqueued" | "pending_enqueue" | "dispatch_failed";
@@ -143,6 +193,9 @@ export interface GenerationSubmitResponse {
 export interface GenerationStatusResponse {
   readonly generation_id: string;
   readonly job_id: string;
+  readonly variation_mode?: VariationMode;
+  readonly requested_count?: number;
+  readonly group_status?: GroupExecutionStatus;
   readonly status: JobStatus;
   readonly current_stage: WorkflowStage;
   readonly progress: number | null;
@@ -152,7 +205,11 @@ export interface GenerationStatusResponse {
   readonly started_at: string | null;
   readonly completed_at: string | null;
   readonly design_availability: DesignAvailability;
+  readonly available_design_count?: number;
+  readonly unresolved_count?: number;
   readonly available_design_ids: ReadonlyArray<string>;
+  readonly counts?: GroupProgressCounts | null;
+  readonly variations?: ReadonlyArray<VariationSummaryItem>;
   readonly outcome_uncertain: boolean;
   readonly error: GenerationErrorSummary | null;
 }
@@ -162,6 +219,10 @@ export interface GenerationSummaryItem {
   readonly job_id: string;
   readonly source_image_version_id: string;
   readonly interior_style_id: string | null;
+  readonly variation_mode?: VariationMode;
+  readonly requested_count?: number;
+  readonly group_status?: GroupExecutionStatus;
+  readonly available_design_count?: number;
   readonly status: JobStatus;
   readonly current_stage: WorkflowStage;
   readonly design_availability: DesignAvailability;
