@@ -490,6 +490,214 @@ class QueueServiceUnavailableError(AppError):
         )
 
 
+class GeneratedDesignNotFoundError(AppError):
+    """Raised when a generated design record or private asset does not exist or is inaccessible (HTTP 404)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Generated design was not found.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="generated_design_not_found",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class PersistenceStateConflictError(AppError):
+    """Raised when persistence state, storage consistency, or lifecycle transition conflicts (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Design persistence operation conflicts with current lifecycle state.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="persistence_state_conflict",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class PersistencePayloadUnsafeError(AppError):
+    """Raised when persistence JSON metadata contains forbidden secrets, URLs, or binary data (HTTP 422)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Persistence payload contains prohibited secrets, signed URLs, or inline image data.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="persistence_payload_unsafe",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AIDisabledError(AppError):
+    """Raised when AI generation workflow or emergency kill-switch disables execution (HTTP 503)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "AI interior design generation is currently disabled.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="AI_DISABLED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class GenerationNotAllowedError(AppError):
+    """Raised when caller or project state is not eligible to start AI generation (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "AI design generation is not permitted for this room or account.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="GENERATION_NOT_ALLOWED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class RoomImageRequiredError(AppError):
+    """Raised when a room lacks an uploaded source photograph required for generation (HTTP 422)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Upload a room photograph before requesting AI design generation.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="ROOM_IMAGE_REQUIRED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class SourceImageChangedError(AppError):
+    """Raised when source photograph revision changed or was removed concurrently (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "The source room photograph changed; refresh and resubmit your request.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="SOURCE_IMAGE_CHANGED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class ConsentRequiredError(AppError):
+    """Raised when explicit AI image processing consent is missing or outdated (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Explicit AI photograph processing consent is required before generation.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="CONSENT_REQUIRED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class DesignPreferenceConflictError(AppError):
+    """Raised when design preferences contain unresolved blocking conflicts (HTTP 422)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Selected design preferences conflict with room preservation or safety rules.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="DESIGN_PREFERENCE_CONFLICT",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class GenerationLimitReachedError(AppError):
+    """Raised when per-user concurrent generation limit is reached (HTTP 429)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Concurrent AI generation limit reached; wait for active generations to finish.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="GENERATION_LIMIT_REACHED",
+            message=message,
+            headers={"Cache-Control": "private, no-store", "Retry-After": "10"},
+        )
+
+
+class AIBudgetExceededError(AppError):
+    """Raised when durable spending ceiling or operation authorization is absent or exhausted (HTTP 429)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "AI generation spending authorization is unavailable or exhausted.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="AI_BUDGET_EXCEEDED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class GenerationNotFoundError(AppError):
+    """Raised when a generation record does not exist or belongs to another user (HTTP 404)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Design generation request was not found.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="generation_not_found",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class GenerationIdempotencyConflictError(AppError):
+    """Raised when an Idempotency-Key is reused with differing parameters (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Idempotency-Key was previously used with different generation parameters.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="IDEMPOTENCY_CONFLICT",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
 class ValidationIssue(BaseModel):
     """Safe validation error item omitting submitted raw input values."""
 
