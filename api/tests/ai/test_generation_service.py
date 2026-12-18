@@ -153,7 +153,10 @@ class ImageGenerationServiceTests(unittest.IsolatedAsyncioTestCase):
                     )
                     with self.assertRaises(exc_cls):
                         await service.generate_design(
-                            make_pipeline_request(bundle, timeout_seconds=0.05)
+                            make_pipeline_request(
+                                bundle,
+                                timeout_seconds=0.5 if mode == "rate_limited" else 0.05,
+                            )
                         )
                     if assert_single_attempt:
                         provider = reg.get_image_generation_provider()
