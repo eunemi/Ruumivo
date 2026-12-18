@@ -8,6 +8,7 @@ import { Badge, Button, Card, buttonVariants } from "@/components/ui";
 import {
   DESIGN_AVAILABILITY_META,
   getDesignerErrorPresentation,
+  GROUP_STATUS_META,
   JOB_STATUS_META,
   WORKFLOW_STAGE_META,
   WORKFLOW_STAGE_ORDER,
@@ -54,7 +55,13 @@ export function GenerationProgressPanel({
   const cancelTriggerRef = useRef<HTMLButtonElement>(null);
 
   const jobMeta = JOB_STATUS_META[status.status];
+  const groupMeta = status.group_status
+    ? GROUP_STATUS_META[status.group_status]
+    : undefined;
   const stageMeta = WORKFLOW_STAGE_META[status.current_stage];
+  const isMultiVariation =
+    (status.requested_count ?? 1) > 1 ||
+    (status.variations?.length ?? 0) > 1;
   const availabilityMeta = DESIGN_AVAILABILITY_META[status.design_availability];
   const terminal = isTerminalJobStatus(status.status);
   const canCancel = !terminal && !status.cancellation_requested;
@@ -81,6 +88,9 @@ export function GenerationProgressPanel({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="type-h3 text-foreground">Generation Status</h2>
             <Badge variant={jobMeta.variant}>{jobMeta.label}</Badge>
+            {groupMeta && isMultiVariation ? (
+              <Badge variant={groupMeta.variant}>{groupMeta.label}</Badge>
+            ) : null}
             {status.cancellation_requested && !terminal ? (
               <Badge variant="warning">Cancellation Requested</Badge>
             ) : null}
@@ -205,6 +215,38 @@ export function GenerationProgressPanel({
           );
         })}
       </ol>
+
+      {status.counts && isMultiVariation ? (
+        <dl
+          aria-label="Variation group progress summary"
+          className="grid grid-cols-2 gap-2.5 rounded-xl border border-border bg-secondary/35 p-3 text-xs sm:grid-cols-4"
+        >
+          <div>
+            <dt className="text-muted-foreground">Requested</dt>
+            <dd className="font-semibold tabular-nums text-foreground">
+              {status.counts.requested_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Available</dt>
+            <dd className="font-semibold tabular-nums text-foreground">
+              {status.counts.available_design_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Completed / Failed</dt>
+            <dd className="font-semibold tabular-nums text-foreground">
+              {status.counts.terminal_count} / {status.counts.failed_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Unresolved</dt>
+            <dd className="font-semibold tabular-nums text-foreground">
+              {status.counts.unresolved_count}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
 
       {status.outcome_uncertain ? (
         <FormStatus
