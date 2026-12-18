@@ -19,7 +19,17 @@ from app.schemas.rooms import RoomResponse
 
 GENERATION_PIPELINE_SCHEMA_VERSION: Literal["1.0.0"] = "1.0.0"
 
-TechnicalValidationStatus = Literal["passed", "passed_with_warnings"]
+TechnicalValidationStatus = Literal[
+    "passed",
+    "passed_with_warnings",
+    "failed",
+    "not_evaluated",
+    "requires_review",
+]
+AspectRatioCompatibility = Literal["compatible", "minor_shift", "incompatible", "not_evaluated"]
+ProviderSafetyStatus = Literal["passed", "rejected", "not_evaluated"]
+StructuralReviewStatus = Literal["not_evaluated"]
+VisualReviewStatus = Literal["not_evaluated", "requires_review"]
 GeometryValidationStatus = Literal["not_evaluated"]
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -130,6 +140,10 @@ class GenerationQualityMetrics(BaseModel):
 
     technical_status: TechnicalValidationStatus
     geometry_validation_status: GeometryValidationStatus = "not_evaluated"
+    structural_review_status: StructuralReviewStatus = "not_evaluated"
+    visual_review_status: VisualReviewStatus = "not_evaluated"
+    provider_safety_status: ProviderSafetyStatus = "not_evaluated"
+    aspect_ratio_compatibility: AspectRatioCompatibility = "not_evaluated"
     output_width: int = Field(ge=1)
     output_height: int = Field(ge=1)
     aspect_ratio_delta: float = Field(ge=0.0)
@@ -173,6 +187,9 @@ class GenerationResult(BaseModel):
     status: Literal["succeeded"] = "succeeded"
     technical_validation_status: TechnicalValidationStatus
     geometry_validation_status: GeometryValidationStatus = "not_evaluated"
+    structural_review_status: StructuralReviewStatus = "not_evaluated"
+    visual_review_status: VisualReviewStatus = "not_evaluated"
+    provider_safety_status: ProviderSafetyStatus = "not_evaluated"
     outputs: tuple[GeneratedOutputItem, ...] = Field(min_length=1, max_length=3)
     warnings: tuple[str, ...] = ()
     usage: AIUsageMetadata
