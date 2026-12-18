@@ -26,6 +26,14 @@ function resolveTopbarMeta(pathname: string, fallbackTitle: string) {
     };
   }
 
+  if (pathname.startsWith("/projects/") && pathname.includes("/designs/")) {
+    return {
+      title: "Design Comparison",
+      breadcrumb: "Comparison",
+      parent: { label: "AI Room Designer", href: "/designer" },
+    };
+  }
+
   if (pathname.startsWith("/projects/") && pathname.endsWith("/designer")) {
     return {
       title: "AI Room Designer",
