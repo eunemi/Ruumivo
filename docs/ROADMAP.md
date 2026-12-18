@@ -60,6 +60,7 @@ Development follows an **incremental, feature-by-feature** strategy. Each phase 
 - **Goal:** Connect redesigns to curated inspiration and real, customizable furniture.
 - **Dependencies:** Phase 3 (redesigns) + resolution of furniture catalog source and matching strategy.
 - **Deliverables:**
+  - **Furniture Catalogue Architecture & Database Schema Prepared (`PART 13.1` — `CONDITIONAL PASS`, Live PostgreSQL/RLS & Admin RBAC Pending):** [docs/FURNITURE_CATALOGUE_ARCHITECTURE.md](./FURNITURE_CATALOGUE_ARCHITECTURE.md), migration `20261219000400_furniture_catalogue_schema.sql` (13 normalized tables, advisory-lock category cycle guard, composite product/variant image FK, typed single-column attributes, `NUMERIC(14,2)` offers w/ URL host allowlist & freshness timestamps, native `tsvector` FTS, column-restricted `SELECT` grants & 6 `SECURITY INVOKER` public views), separate dev seed `supabase/seeds/furniture_taxonomy_seed.sql`, `supabase/tests/furniture_catalogue_verification.sql`, `api/app/schemas/catalogue.py`, and `api/tests/test_catalogue_schemas.py`.
   - Curated Inspiration Gallery with Indian/international style and room-type filters + save/bookmark.
   - `products` and `product_variants` schema + initial catalog ingestion.
   - Furniture matching for redesigns, variant customization UI (finish/color/size), and outbound merchant links.
