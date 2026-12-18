@@ -236,6 +236,6 @@ Migration `supabase/migrations/20261210000200_rls_and_grants.sql` enables RLS on
 
 ## 8. Known Limitations
 
-- **Pending Execution:** Migrations (`initial_schema`, `rls_and_grants`, `avatars_storage`, `safe_project_deletion`, `room_integrity_and_safe_ops`, `room_originals_storage`, `background_jobs`, `audit_remediations`, `ai_design_persistence_schema`, `generated_designs_storage`), `seed.sql`, and SQL verification scripts have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
+- **Pending Execution:** Migrations (`initial_schema` through `20261219000400_furniture_catalogue_schema`), `seed.sql`, `supabase/seeds/furniture_taxonomy_seed.sql`, and SQL verification scripts have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
 - **Placeholder Types:** [web/src/types/database.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/types/database.ts) currently remains a strict placeholder until `supabase gen types typescript` runs against an applied schema.
 - **Private Storage Buckets & Deferred Buckets:** Private `avatars`, `room-originals`, and `generated-designs` (`20261218000200_generated_designs_storage.sql`) buckets are authored; `furniture-assets` bucket remains deferred to Phase 4.
