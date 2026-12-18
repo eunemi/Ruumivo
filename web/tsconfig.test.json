@@ -22,6 +22,9 @@
     "src/lib/validation/auth.ts",
     "src/lib/validation/profile.ts",
     "src/lib/validation/avatar-image.ts",
-    "src/lib/dashboard/formatters.ts"
+    "src/lib/dashboard/formatters.ts",
+    "src/lib/designer/constants.ts",
+    "src/lib/designer/validation.ts",
+    "src/lib/designer/status-presentation.ts"
   ]
 }
