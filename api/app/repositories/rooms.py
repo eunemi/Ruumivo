@@ -179,6 +179,21 @@ class RoomRepository:
         row = response.data if response is not None else None
         return isinstance(row, dict)
 
+    async def get_interior_style_by_id(self, *, style_id: UUID) -> dict[str, Any] | None:
+        """Fetches catalog row metadata for style_id without mutating style state."""
+        response = await self._run_db(
+            operation="get_interior_style",
+            fn=lambda: (
+                self._client.table("interior_styles")
+                .select("id, slug, name, description, category, is_active")
+                .eq("id", str(style_id))
+                .maybe_single()
+                .execute()
+            ),
+        )
+        row = response.data if response is not None else None
+        return row if isinstance(row, dict) else None
+
     async def create_room(
         self,
         *,
