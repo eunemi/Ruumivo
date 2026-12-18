@@ -1,8 +1,8 @@
 import { Card } from "@/components/ui";
 import {
-  FIXED_OUTPUT_COUNT,
   getRoomTypeLabel,
   REDESIGN_INTENSITY_OPTIONS,
+  VARIATION_MODE_OPTIONS,
 } from "@/lib/designer/constants";
 import type {
   ColorPalettePreference,
@@ -10,12 +10,16 @@ import type {
   DesignerStyleOption,
   RedesignIntensity,
   RoomType,
+  VariationMode,
 } from "@/types/designer";
 
 export interface GenerationSummaryProps {
   readonly roomName: string;
   readonly roomType: RoomType;
   readonly selectedStyle: DesignerStyleOption | null;
+  readonly variationMode: VariationMode;
+  readonly variationCount: number;
+  readonly selectedVariationStyles: ReadonlyArray<DesignerStyleOption>;
   readonly colorPalette: ColorPalettePreference | null;
   readonly selectedPaletteName: string | null;
   readonly budgetMin: string;
@@ -31,6 +35,9 @@ export function GenerationSummary({
   roomName,
   roomType,
   selectedStyle,
+  variationMode,
+  variationCount,
+  selectedVariationStyles,
   colorPalette,
   selectedPaletteName,
   budgetMin,
@@ -41,6 +48,18 @@ export function GenerationSummary({
   const intensityLabel =
     REDESIGN_INTENSITY_OPTIONS.find((opt) => opt.value === redesignIntensity)
       ?.label ?? "Balanced Makeover";
+  const modeLabel =
+    VARIATION_MODE_OPTIONS.find((opt) => opt.value === variationMode)?.label ??
+    "Single Design";
+  const styleSummary =
+    variationMode === "different_styles"
+      ? selectedVariationStyles.length > 0
+        ? selectedVariationStyles.map((s) => s.name).join(", ")
+        : "Not selected"
+      : selectedStyle
+        ? selectedStyle.name
+        : "Not selected";
+  const effectiveCount = variationMode === "single" ? 1 : variationCount;
 
   const budgetDisplay = (() => {
     const min = budgetMin.trim();
@@ -76,9 +95,7 @@ export function GenerationSummary({
         </div>
         <div>
           <dt className="type-caption text-muted-foreground">Interior Style</dt>
-          <dd className="font-medium text-foreground">
-            {selectedStyle ? selectedStyle.name : "Not selected"}
-          </dd>
+          <dd className="font-medium text-foreground">{styleSummary}</dd>
         </div>
         <div>
           <dt className="type-caption text-muted-foreground">Color Palette</dt>
@@ -99,7 +116,7 @@ export function GenerationSummary({
         <div>
           <dt className="type-caption text-muted-foreground">Output Count</dt>
           <dd className="font-medium text-foreground tabular-nums">
-            {FIXED_OUTPUT_COUNT} concept (single-design release)
+            {effectiveCount} {effectiveCount === 1 ? "concept" : "concepts"} ({modeLabel})
           </dd>
         </div>
       </dl>
