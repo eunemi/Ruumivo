@@ -31,6 +31,9 @@ from app.schemas.generations import (
     GenerationSubmitResponse,
 )
 from app.schemas.projects import SortOrder
+from app.services.ai_cost_controls import AIRateLimitService
+
+_rate_limiter = AIRateLimitService()
 
 router = APIRouter(
     prefix="/projects/{project_id}/rooms/{room_id}/generations",
@@ -132,6 +135,7 @@ async def submit_room_generation(
     project_id: Annotated[UUID, Path(description="Parent project UUID.")],
     room_id: Annotated[UUID, Path(description="Target room UUID.")],
     payload: GenerationSubmitRequest,
+    request: Request,
     response: Response,
     current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     service: Annotated[GenerationSubmissionService, Depends(_get_submission_service)],
@@ -141,6 +145,12 @@ async def submit_room_generation(
     ] = None,
 ) -> GenerationSubmitResponse:
     _apply_no_store(response)
+    settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
+    _rate_limiter.check_and_record(
+        scope_key=f"submit:{current_user.user_id}",
+        limit=settings.ai_rate_limit_submit_per_min,
+        window_seconds=60,
+    )
     result, _ = await service.submit_generation(
         user_id=current_user.user_id,
         project_id=project_id,
@@ -192,11 +202,18 @@ async def get_room_generation_status(
     project_id: Annotated[UUID, Path(description="Parent project UUID.")],
     room_id: Annotated[UUID, Path(description="Target room UUID.")],
     generation_id: Annotated[UUID, Path(description="Target generation UUID.")],
+    request: Request,
     response: Response,
     current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     service: Annotated[GenerationQueryService, Depends(_get_query_service)],
 ) -> GenerationStatusResponse:
     _apply_no_store(response)
+    settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
+    _rate_limiter.check_and_record(
+        scope_key=f"poll:{current_user.user_id}",
+        limit=settings.ai_rate_limit_poll_per_min,
+        window_seconds=60,
+    )
     return await service.get_generation_status(
         user_id=current_user.user_id,
         project_id=project_id,
