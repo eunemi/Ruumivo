@@ -59,9 +59,8 @@ export const DASHBOARD_NAV_GROUPS: ReadonlyArray<DashboardNavGroup> = [
         id: "designer",
         label: "AI Room Designer",
         icon: "designer",
-        status: "pending",
-        plannedRoute: "/studio",
-        title: "AI Room Designer (/studio) coming in an upcoming phase",
+        status: "ready",
+        href: "/designer",
       },
       {
         id: "saved-designs",
