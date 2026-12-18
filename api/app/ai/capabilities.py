@@ -35,6 +35,7 @@ class ModelCapabilitySpec(BaseModel):
     requires_api_key: bool = True
     allow_in_production: bool = False
     supports_vision_input: bool = False
+    supports_multi_image_comparison: bool = False
     supports_structured_output: bool = False
     supports_reference_image_edit: bool = False
     supports_mask_editing: bool = False
