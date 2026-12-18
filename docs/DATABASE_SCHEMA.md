@@ -57,6 +57,7 @@ erDiagram
     text name
     text room_type
     text original_image_path
+    uuid current_image_version_id FK
     uuid preferred_style_id FK
     numeric budget_min
     numeric budget_max
@@ -65,6 +66,13 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+
+  ROOMS ||--o{ ROOM_IMAGE_VERSIONS : "photo revisions"
+  ROOM_IMAGE_VERSIONS ||--o{ ROOM_ANALYSES : "vision analysis"
+  ROOM_IMAGE_VERSIONS ||--o{ DESIGN_GENERATION_REQUESTS : "source revision"
+  ROOM_ANALYSES ||--o{ DESIGN_GENERATION_REQUESTS : "context"
+  DESIGN_GENERATION_REQUESTS ||--o{ GENERATED_DESIGNS : "1..3 outputs"
+  GENERATED_DESIGNS ||--o{ GEOMETRY_EVALUATIONS : "structural validation"
 ```
 
 ---
@@ -185,8 +193,11 @@ Migration `supabase/migrations/20261210000200_rls_and_grants.sql` enables RLS on
 - `supabase/migrations/20261215000200_room_originals_storage.sql` — private `room-originals` bucket (`15 MB`, `image/jpeg` normalized outputs), direct-bypass blocking `storage.objects` policies, revoked client `UPDATE(original_image_path)` + `enforce_room_image_path_trust_boundary()` trigger, and `service_role`-only atomic CAS RPCs (`set_room_original_image_path`, `clear_room_original_image_path`).
 - `supabase/migrations/20261217000100_background_jobs.sql` — authoritative `public.background_jobs` table (`queued`, `running`, `retrying`, `succeeded`, `failed`, `cancelled`), scoped `(user_id, job_type, idempotency_key)` uniqueness, `SELECT`-only `authenticated` RLS, secret/terminal-immutability integrity trigger, and 10 `service_role`-only atomic CAS/lease/recovery RPCs.
 - `supabase/migrations/20261217000200_audit_remediations.sql` — hardens `enforce_background_job_integrity()` for `projects ON DELETE SET NULL` cascade compatibility (`room_id := NULL`), enforces `(project_id, room_id)` pairing integrity, and blocks direct client `DELETE` on non-empty `public.projects` via `enforce_project_safe_delete()`.
+- `supabase/migrations/20261218000100_ai_design_persistence_schema.sql` — PART 12.7 AI persistence schema (`room_image_versions`, `room_analyses`, `design_generation_requests`, `generated_designs`, `geometry_evaluations`, `ai_usage_records`), additive `rooms.current_image_version_id` sync + non-fabricating backfill, `SELECT`-only RLS, secret/base64 rejection, and `service_role` atomic RPCs (documented in [AI_DESIGN_PERSISTENCE.md](./AI_DESIGN_PERSISTENCE.md)).
+- `supabase/migrations/20261218000200_generated_designs_storage.sql` — private `generated-designs` Storage bucket (`20 MB`, `image/jpeg`, `image/png`, `image/webp`), strict 5-segment hierarchy `storage.objects` `SELECT`-only RLS, and `delete_eligible_room()` guard preventing orphaned generated Storage assets.
+- `supabase/migrations/20261219000100_ai_workflow_orchestration.sql` — PART 12.8 workflow orchestration schema (`design_generation_workflows`, `ai_spending_ceilings`, `ai_provider_operations`), allows `generate_room_design` in `background_jobs.job_type`, enforces fail-closed spending guards & duplicate-billing prevention, and adds atomic `service_role` orchestration RPCs (documented in [AI_WORKFLOW_ORCHESTRATION.md](./AI_WORKFLOW_ORCHESTRATION.md)).
 - `supabase/seed.sql` — idempotent (`ON CONFLICT (slug) DO NOTHING`) development seed data for 24 `interior_styles` across `Indian` (7), `International` (10), and `Aesthetic` (7), with `image_path = NULL` until storage buckets and brand imagery are provisioned.
-- `supabase/tests/{rls_verification,avatar_storage_verification,project_deletion_verification,room_integrity_verification,room_storage_verification,background_jobs_verification}.sql` — transactional verification scripts (rolling back cleanly via `ROLLBACK`) checking `anon`, User A, User B cross-tenant isolation, ownership immutability, safe project/room deletion, archived-project room mutation locks, `room-originals` trust boundaries, CAS RPCs, background job RLS/fencing/recovery RPCs, and FK integrity.
+- `supabase/tests/{rls_verification,avatar_storage_verification,project_deletion_verification,room_integrity_verification,room_storage_verification,background_jobs_verification,ai_persistence_and_storage_verification,ai_workflow_orchestration_verification}.sql` — transactional verification scripts (rolling back cleanly via `ROLLBACK`) checking `anon`, User A, User B cross-tenant isolation, ownership immutability, safe project/room deletion, archived-project room mutation locks, `room-originals` & `generated-designs` trust boundaries, CAS/versioning/idempotency/deletion/workflow/spending-ceiling RPCs, background job RLS/fencing/recovery RPCs, and FK integrity.
 
 ### 6.2 Execution Commands (Requires Authorized Supabase CLI + Local/Dev DB)
 1. **Install/verify Supabase CLI (requires owner approval before installation)** and start local Supabase stack (`supabase start`).
@@ -226,6 +237,6 @@ The following entities belong to later phases (AI Redesign Engine, Furniture Cat
 
 ## 8. Known Limitations
 
-- **Pending Execution:** Migrations (`initial_schema`, `rls_and_grants`, `avatars_storage`, `safe_project_deletion`, `room_integrity_and_safe_ops`, `room_originals_storage`, `background_jobs`, `audit_remediations`), `seed.sql`, and SQL verification scripts have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
+- **Pending Execution:** Migrations (`initial_schema`, `rls_and_grants`, `avatars_storage`, `safe_project_deletion`, `room_integrity_and_safe_ops`, `room_originals_storage`, `background_jobs`, `audit_remediations`, `ai_design_persistence_schema`, `generated_designs_storage`), `seed.sql`, and SQL verification scripts have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
 - **Placeholder Types:** [web/src/types/database.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/types/database.ts) currently remains a strict placeholder until `supabase gen types typescript` runs against an applied schema.
-- **Deferred Downstream Buckets:** While private `avatars` (`20261211000100_avatars_storage.sql`) and `room-originals` (`20261215000200_room_originals_storage.sql`) buckets are authored, `redesign-outputs` and `furniture-assets` buckets remain deferred to Phases 3–4.
+- **Private Storage Buckets & Deferred Buckets:** Private `avatars`, `room-originals`, and `generated-designs` (`20261218000200_generated_designs_storage.sql`) buckets are authored; `furniture-assets` bucket remains deferred to Phase 4.
