@@ -22,12 +22,30 @@ function resolveTopbarMeta(pathname: string, fallbackTitle: string) {
     return {
       title: "Settings",
       breadcrumb: "Settings",
+      parent: null as { readonly label: string; readonly href: string } | null,
+    };
+  }
+
+  if (pathname.startsWith("/projects/") && pathname.endsWith("/designer")) {
+    return {
+      title: "AI Room Designer",
+      breadcrumb: "Room Workspace",
+      parent: { label: "AI Room Designer", href: "/designer" },
+    };
+  }
+
+  if (pathname === "/designer" || pathname.startsWith("/designer/")) {
+    return {
+      title: "AI Room Designer",
+      breadcrumb: "AI Room Designer",
+      parent: null as { readonly label: string; readonly href: string } | null,
     };
   }
 
   return {
     title: fallbackTitle,
     breadcrumb: "Dashboard",
+    parent: null as { readonly label: string; readonly href: string } | null,
   };
 }
 
@@ -79,6 +97,19 @@ export function AppTopbar({
                         className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         Dashboard
+                      </Link>
+                    </li>
+                  </>
+                ) : null}
+                {topbarMeta.parent ? (
+                  <>
+                    <li aria-hidden="true">/</li>
+                    <li>
+                      <Link
+                        href={topbarMeta.parent.href}
+                        className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {topbarMeta.parent.label}
                       </Link>
                     </li>
                   </>
