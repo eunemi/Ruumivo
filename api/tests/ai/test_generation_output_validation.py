@@ -61,6 +61,9 @@ class GenerationOutputValidationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(warnings, ())
                 self.assertEqual(len(items), fx["expected_output_count"])
                 self.assertTrue(all(it.quality.geometry_validation_status == "not_evaluated" for it in items))
+                self.assertTrue(all(it.quality.structural_review_status == "not_evaluated" for it in items))
+                self.assertTrue(all(it.quality.aspect_ratio_compatibility == "compatible" for it in items))
+                self.assertTrue(all(it.quality.visual_review_status == "not_evaluated" for it in items))
 
         # Partial output, duplicates, low resolution, and moderate aspect warnings
         for key in (
@@ -82,6 +85,9 @@ class GenerationOutputValidationTests(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertEqual(status, "passed_with_warnings")
                 self.assertGreater(len(warnings), 0)
+                if key == "08_moderate_aspect_shift_warning":
+                    self.assertEqual(items[0].quality.aspect_ratio_compatibility, "minor_shift")
+                    self.assertEqual(items[0].quality.visual_review_status, "requires_review")
                 if key == "06_duplicate_multi_output_warning":
                     self.assertFalse(items[0].is_duplicate_of_previous)
                     self.assertTrue(items[1].is_duplicate_of_previous)
