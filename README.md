@@ -101,6 +101,7 @@
 - [docs/AI_ROOM_UNDERSTANDING.md](./docs/AI_ROOM_UNDERSTANDING.md) — Vision AI room understanding schemas (`v1.0.0`), authorization/consent/hash checks, Pillow color sampling, preservation rules, synthetic fixtures, and limitations
 - [docs/AI_PROMPT_ENGINE.md](./docs/AI_PROMPT_ENGINE.md) — Deterministic Interior Design Prompt Engine (`interior-v1.0.0`), 24 seeded style profiles, 7-tier conflict resolution, provider formatting, injection defense, and tests
 - [docs/AI_IMAGE_GENERATION.md](./docs/AI_IMAGE_GENERATION.md) — Internal AI image-to-image generation pipeline (`api/app/ai/generation/`), preflight & spending gates, non-cropping reference prep, EXIF/SSRF/quality validation, temp cleanup, and PoC readiness gates
+- [docs/AI_GEOMETRY_PRESERVATION.md](./docs/AI_GEOMETRY_PRESERVATION.md) — Room Geometry Preservation & Structural Consistency Engine (`api/app/ai/geometry_preservation/`), 1-to-1 structural matching, occlusion vs removal, deviation/acceptance policy, mask/multimodal contracts, and 2D limits
 - [docs/AUTHENTICATION.md](./docs/AUTHENTICATION.md) — Supabase SSR auth flows, proxy cookie refresh, recovery verification, and dashboard settings
 - [docs/AUTH_SECURITY_AUDIT.md](./docs/AUTH_SECURITY_AUDIT.md) — Security audit findings, hardening fixes, acceptance checklist, and launch blockers
 - [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Initial PostgreSQL schema, ERD, foreign key behavior, RLS policy matrix, and migration instructions
