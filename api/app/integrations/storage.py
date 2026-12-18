@@ -377,3 +377,53 @@ class RoomImageStorageGateway:
         raw_cleared = data.get("cleared_path")
         cleared_path = str(raw_cleared) if isinstance(raw_cleared, str) and raw_cleared else None
         return ClearRoomImageResult(outcome=outcome, cleared_path=cleared_path)
+
+    async def read_room_image_bytes(
+        self,
+        *,
+        user_id: UUID,
+        project_id: UUID,
+        room_id: UUID,
+        object_path: str,
+    ) -> bytes:
+        """Downloads verified private room photograph bytes directly from `room-originals`."""
+        if not is_valid_owned_room_image_path(
+            object_path,
+            user_id=user_id,
+            project_id=project_id,
+            room_id=room_id,
+        ):
+            raise RoomImageNotFoundError()
+
+        client = await self._get_admin_client()
+        bucket = self._settings.room_originals_bucket
+        try:
+            payload = await client.storage.from_(bucket).download(object_path)
+        except StorageApiError as exc:
+            status_str = str(exc.status or "")
+            code_str = str(exc.code or "").lower()
+            if status_str == "404" or "not_found" in code_str or "not found" in code_str:
+                raise RoomImageNotFoundError() from exc
+            _logger.error(
+                "Room image download failed (bucket=%s, code=%s, status=%s)",
+                bucket,
+                exc.code or "unknown",
+                exc.status,
+            )
+            raise StorageServiceUnavailableError() from exc
+        except (httpx.TimeoutException, httpx.RequestError) as exc:
+            _logger.error(
+                "Room image download transport error (bucket=%s, error=%s)",
+                bucket,
+                type(exc).__name__,
+            )
+            raise StorageServiceUnavailableError() from exc
+
+        if not isinstance(payload, (bytes, bytearray)) or not payload:
+            raise RoomImageNotFoundError()
+        data = bytes(payload)
+        if len(data) > self._settings.room_image_max_bytes:
+            raise StorageServiceUnavailableError(
+                message="Stored room photograph exceeds configured read limit."
+            )
+        return data
