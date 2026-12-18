@@ -1,8 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import type { User } from "@supabase/auth-js";
+import { isTrustedSameOriginRequest } from "@/lib/security/same-origin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getAuthOrigin } from "@/lib/supabase/redirects";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   AVATAR_BUCKET,
@@ -19,40 +19,6 @@ function jsonNoStore(
   const response = NextResponse.json(body, { status });
   response.headers.set("Cache-Control", "private, no-store");
   return response;
-}
-
-/**
- * Enforces same-origin requests via Fetch Metadata (`Sec-Fetch-Site`) and `Origin`/`Referer` comparison
- * to mitigate cross-site request forgery on mutating avatar operations.
- */
-function isTrustedSameOriginRequest(request: NextRequest): boolean {
-  const secFetchSite = request.headers.get("sec-fetch-site");
-  if (secFetchSite && secFetchSite !== "same-origin") {
-    return false;
-  }
-
-  const expectedOrigins = new Set<string>([request.nextUrl.origin]);
-  const configuredOrigin = getAuthOrigin(request.headers);
-  if (configuredOrigin) {
-    expectedOrigins.add(configuredOrigin);
-  }
-
-  const originHeader = request.headers.get("origin");
-  if (originHeader) {
-    return expectedOrigins.has(originHeader);
-  }
-
-  const refererHeader = request.headers.get("referer");
-  if (refererHeader) {
-    try {
-      const refererOrigin = new URL(refererHeader).origin;
-      return expectedOrigins.has(refererOrigin);
-    } catch {
-      return false;
-    }
-  }
-
-  return false;
 }
 
 type AuthorizedContextResult =
