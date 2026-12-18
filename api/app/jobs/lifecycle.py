@@ -11,7 +11,7 @@ from uuid import UUID
 from app.core.errors import InvalidJobPayloadError, JobStateConflictError
 
 JobStatus = Literal["queued", "running", "retrying", "succeeded", "failed", "cancelled"]
-JobType = Literal["diagnostic_echo"]
+JobType = Literal["diagnostic_echo", "generate_room_design"]
 
 JOB_STATUSES: tuple[JobStatus, ...] = (
     "queued",
