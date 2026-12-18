@@ -48,6 +48,8 @@ class _WorkerExecutionContext:
         lease_token: UUID,
         lease_ttl_seconds: int,
         initial_cancel_requested: bool,
+        settings: Settings | None = None,
+        orchestrator_override: Any | None = None,
     ) -> None:
         self._runner = runner
         self._repo = repo
@@ -60,6 +62,8 @@ class _WorkerExecutionContext:
         self._lease_ttl_seconds = lease_ttl_seconds
         self._cancel_requested = initial_cancel_requested
         self._last_reported_progress: int | None = None
+        self._settings = settings
+        self._orchestrator_override = orchestrator_override
 
     @property
     def job_id(self) -> UUID:
@@ -105,12 +109,28 @@ class _WorkerExecutionContext:
     def is_cancellation_requested(self) -> bool:
         return self._cancel_requested
 
+    @property
+    def lease_token(self) -> UUID:
+        return self._lease_token
+
+    @property
+    def settings(self) -> Settings | None:
+        return self._settings
+
+    @property
+    def orchestrator_override(self) -> Any | None:
+        return self._orchestrator_override
+
+    def run_coroutine(self, coro: Any) -> Any:
+        return self._runner.run(coro)
+
 
 def run_job_attempt(
     job_id_str: str,
     *,
     settings: Settings | None = None,
     repository: BackgroundJobRepository | None = None,
+    orchestrator_override: Any | None = None,
 ) -> dict[str, Any]:
     """Executes one lease-fenced attempt of an approved background job."""
     resolved_settings = settings or get_settings()
@@ -197,6 +217,8 @@ def run_job_attempt(
                 lease_token=lease_token,
                 lease_ttl_seconds=resolved_settings.job_lease_ttl_seconds,
                 initial_cancel_requested=bool(job_dict.get("cancel_requested", False)),
+                settings=resolved_settings,
+                orchestrator_override=orchestrator_override,
             )
 
             try:
