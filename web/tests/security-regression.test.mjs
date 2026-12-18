@@ -74,23 +74,44 @@ const { extractFirstName, getUserInitials } = await import(
 );
 
 test("route classification separates public, guest, lifecycle, protected, and API paths", () => {
-  assert.deepEqual([...PROTECTED_ROUTES], ["/dashboard", "/settings"]);
-  assert.deepEqual([...PROTECTED_API_ROUTES], ["/api/settings"]);
+  assert.deepEqual(
+    [...PROTECTED_ROUTES],
+    ["/dashboard", "/settings", "/designer", "/projects"],
+  );
+  assert.deepEqual(
+    [...PROTECTED_API_ROUTES],
+    ["/api/settings", "/api/designer"],
+  );
   assert.deepEqual([...GUEST_ONLY_ROUTES], ["/login", "/signup"]);
   assert.ok(AUTH_LIFECYCLE_ROUTES.includes("/reset-password"));
   assert.ok(AUTH_LIFECYCLE_ROUTES.includes("/auth/confirm"));
 
   assert.equal(isProtectedRoute("/dashboard"), true);
   assert.equal(isProtectedRoute("/settings"), true);
+  assert.equal(isProtectedRoute("/designer"), true);
+  assert.equal(
+    isProtectedRoute(
+      "/projects/11111111-1111-4111-8111-111111111111/rooms/22222222-2222-4222-8222-222222222222/designer",
+    ),
+    true,
+  );
   assert.equal(isProtectedRoute("/"), false);
 
   assert.equal(isProtectedApiRoute("/api/settings/avatar"), true);
+  assert.equal(
+    isProtectedApiRoute(
+      "/api/designer/projects/11111111-1111-4111-8111-111111111111/rooms/22222222-2222-4222-8222-222222222222/generations",
+    ),
+    true,
+  );
   assert.equal(isGuestOnlyRoute("/login"), true);
   assert.equal(isGuestOnlyRoute("/reset-password"), false);
 
   assert.equal(isAuthNoStoreRoute("/dashboard"), true);
   assert.equal(isAuthNoStoreRoute("/settings"), true);
+  assert.equal(isAuthNoStoreRoute("/designer"), true);
   assert.equal(isAuthNoStoreRoute("/api/settings/avatar"), true);
+  assert.equal(isAuthNoStoreRoute("/api/designer/projects"), true);
   assert.equal(isAuthNoStoreRoute("/"), false);
 });
 
@@ -102,6 +123,14 @@ test("sanitizeInternalRedirect blocks external URLs, encoded bypasses, traversal
   );
   assert.equal(isSupportedPostAuthPath("/dashboard"), true);
   assert.equal(isSupportedPostAuthPath("/settings"), true);
+  assert.equal(isSupportedPostAuthPath("/designer"), true);
+  assert.equal(
+    isSupportedPostAuthPath(
+      "/projects/11111111-1111-4111-8111-111111111111/rooms/22222222-2222-4222-8222-222222222222/designer",
+    ),
+    true,
+  );
+  assert.equal(isSupportedPostAuthPath("/projects/not-a-uuid/rooms/2/designer"), false);
   assert.equal(isSupportedPostAuthPath("/dashboard/nonexistent"), false);
   assert.equal(isSupportedPostAuthPath("/settings/admin"), false);
 
@@ -300,6 +329,7 @@ test("dashboard navigation accurately separates ready and pending routes", () =>
 
   assert.deepEqual(readyHrefs, [
     "/dashboard",
+    "/designer",
     "/#explore-styles",
     "/#furniture",
     "/settings",
