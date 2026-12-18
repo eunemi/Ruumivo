@@ -350,6 +350,8 @@ class Settings(BaseSettings):
     room_image_output_max_dimension: int = Field(default=2048, ge=256, le=4096)
     room_image_jpeg_quality: int = Field(default=90, ge=50, le=98)
     room_image_signed_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
+    generated_designs_bucket: str = Field(default="generated-designs", min_length=3, max_length=63)
+    generated_design_signed_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
 
     # Redis & background worker configuration (optional for /health and unrelated endpoints)
     redis_url: str | None = Field(default=None, repr=False)
@@ -394,6 +396,15 @@ class Settings(BaseSettings):
     ai_generation_timeout_seconds: float | None = Field(default=None, ge=1.0, le=600.0)
     ai_generation_max_retries: int | None = Field(default=None, ge=0, le=3)
     ai_generation_live_tests_enabled: bool = Field(default=False)
+    ai_workflow_enabled: bool = Field(default=False)
+    ai_generation_emergency_disable: bool = Field(default=True)
+    ai_generation_max_concurrent_per_user: int = Field(default=1, ge=1, le=5)
+    ai_generation_estimated_cost_usd: float = Field(default=0.04, ge=0.0, le=10.0)
+    ai_analysis_estimated_cost_usd: float = Field(default=0.01, ge=0.0, le=10.0)
+    ai_geometry_eval_estimated_cost_usd: float = Field(default=0.01, ge=0.0, le=10.0)
+    ai_workflow_deadline_seconds: int = Field(default=300, ge=30, le=1800)
+    ai_consent_policy_version: str = Field(default="dpdp-v1", min_length=2, max_length=64)
+    ai_allow_simulated_workflows: bool = Field(default=False)
 
     @field_validator("app_name", mode="before")
     @classmethod
@@ -741,6 +752,16 @@ class Settings(BaseSettings):
                     "AI_GENERATION_LIVE_TESTS_ENABLED must be false when APP_ENV=production."
                 )
 
+            if self.ai_workflow_enabled:
+                raise ValueError(
+                    "AI_WORKFLOW_ENABLED must remain false when APP_ENV=production until stakeholder approval."
+                )
+
+            if self.ai_allow_simulated_workflows:
+                raise ValueError(
+                    "AI_ALLOW_SIMULATED_WORKFLOWS must be false when APP_ENV=production."
+                )
+
         return self
 
     @property
@@ -876,6 +897,14 @@ class Settings(BaseSettings):
             "ai_generation_timeout_seconds": self.resolved_generation_timeout_seconds,
             "ai_generation_max_retries": self.resolved_generation_max_retries,
             "ai_generation_live_tests_enabled": self.ai_generation_live_tests_enabled,
+            "generated_designs_bucket": self.generated_designs_bucket,
+            "generated_design_signed_url_ttl_seconds": self.generated_design_signed_url_ttl_seconds,
+            "ai_workflow_enabled": self.ai_workflow_enabled,
+            "ai_generation_emergency_disable": self.ai_generation_emergency_disable,
+            "ai_generation_max_concurrent_per_user": self.ai_generation_max_concurrent_per_user,
+            "ai_workflow_deadline_seconds": self.ai_workflow_deadline_seconds,
+            "ai_consent_policy_version": self.ai_consent_policy_version,
+            "ai_allow_simulated_workflows": self.ai_allow_simulated_workflows,
         }
 
 
