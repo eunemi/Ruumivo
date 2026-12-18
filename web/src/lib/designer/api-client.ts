@@ -1,5 +1,9 @@
 import { parseRetryAfterMs } from "@/lib/designer/validation";
 import type {
+  DesignComparisonResponse,
+  DesignSourceImageUrlResponse,
+} from "@/types/comparison";
+import type {
   GeneratedDesignDetailResponse,
   GeneratedDesignImageUrlResponse,
   GeneratedDesignListResponse,
@@ -353,6 +357,30 @@ export function getDesignImageUrl(params: {
 }): Promise<GeneratedDesignImageUrlResponse> {
   return fetchJson<GeneratedDesignImageUrlResponse>(
     `${buildBaseUrl(params.projectId, params.roomId)}/designs/${encodeURIComponent(params.designId)}/image`,
+    { method: "GET", signal: params.signal },
+  );
+}
+
+export function getDesignComparison(params: {
+  readonly projectId: string;
+  readonly roomId: string;
+  readonly designId: string;
+  readonly signal?: AbortSignal;
+}): Promise<DesignComparisonResponse> {
+  return fetchJson<DesignComparisonResponse>(
+    `${buildBaseUrl(params.projectId, params.roomId)}/designs/${encodeURIComponent(params.designId)}/comparison`,
+    { method: "GET", signal: params.signal },
+  );
+}
+
+export function getDesignSourceImageUrl(params: {
+  readonly projectId: string;
+  readonly roomId: string;
+  readonly designId: string;
+  readonly signal?: AbortSignal;
+}): Promise<DesignSourceImageUrlResponse> {
+  return fetchJson<DesignSourceImageUrlResponse>(
+    `${buildBaseUrl(params.projectId, params.roomId)}/designs/${encodeURIComponent(params.designId)}/source-image`,
     { method: "GET", signal: params.signal },
   );
 }
