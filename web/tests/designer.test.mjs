@@ -258,6 +258,8 @@ test("buildValidatedGenerationPayload enforces active style, consent, and strict
       "items_to_preserve",
       "items_to_replace",
       "redesign_intensity",
+      "variation_count",
+      "variation_mode",
     ]);
   }
 });
