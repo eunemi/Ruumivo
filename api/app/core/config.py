@@ -1,6 +1,7 @@
 """Centralized, validated backend configuration using Pydantic Settings."""
 
 import base64
+from decimal import Decimal
 import ipaddress
 import json
 import logging
@@ -407,6 +408,20 @@ class Settings(BaseSettings):
     ai_workflow_deadline_seconds: int = Field(default=300, ge=30, le=1800)
     ai_consent_policy_version: str = Field(default="dpdp-v1", min_length=2, max_length=64)
     ai_allow_simulated_workflows: bool = Field(default=False)
+    # PART 12.13 Cost Controls, Quotas, Emergency Sub-Gates & Rate Limits (fail-closed defaults)
+    ai_vision_enabled: bool = Field(default=False)
+    ai_image_generation_enabled: bool = Field(default=False)
+    ai_quota_max_requests_per_day: int = Field(default=3, ge=0, le=1000)
+    ai_quota_max_designs_per_day: int = Field(default=6, ge=0, le=2000)
+    ai_quota_max_designs_per_month: int = Field(default=30, ge=0, le=50000)
+    ai_quota_max_pending_groups: int = Field(default=2, ge=1, le=20)
+    ai_global_daily_budget_usd: Decimal | None = Field(default=None, ge=Decimal("0"))
+    ai_global_monthly_budget_usd: Decimal | None = Field(default=None, ge=Decimal("0"))
+    ai_credits_enabled: bool = Field(default=False)
+    ai_credits_per_design: int = Field(default=0, ge=0, le=100)
+    ai_rate_limit_submit_per_min: int = Field(default=10, ge=1, le=300)
+    ai_rate_limit_poll_per_min: int = Field(default=60, ge=1, le=600)
+    ai_admin_endpoints_enabled: bool = Field(default=False)
 
     @field_validator("app_name", mode="before")
     @classmethod
@@ -909,6 +924,18 @@ class Settings(BaseSettings):
             "ai_workflow_deadline_seconds": self.ai_workflow_deadline_seconds,
             "ai_consent_policy_version": self.ai_consent_policy_version,
             "ai_allow_simulated_workflows": self.ai_allow_simulated_workflows,
+            "ai_vision_enabled": self.ai_vision_enabled,
+            "ai_image_generation_enabled": self.ai_image_generation_enabled,
+            "ai_quota_max_requests_per_day": self.ai_quota_max_requests_per_day,
+            "ai_quota_max_designs_per_day": self.ai_quota_max_designs_per_day,
+            "ai_quota_max_designs_per_month": self.ai_quota_max_designs_per_month,
+            "ai_quota_max_pending_groups": self.ai_quota_max_pending_groups,
+            "ai_global_budget_configured": (
+                self.ai_global_daily_budget_usd is not None
+                or self.ai_global_monthly_budget_usd is not None
+            ),
+            "ai_credits_enabled": self.ai_credits_enabled,
+            "ai_admin_endpoints_enabled": self.ai_admin_endpoints_enabled,
         }
 
 
