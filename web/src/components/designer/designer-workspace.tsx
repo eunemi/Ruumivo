@@ -14,6 +14,7 @@ import { GeneratedDesignPreview } from "@/components/designer/generated-design-p
 import { GenerationProgressPanel } from "@/components/designer/generation-progress-panel";
 import { GenerationSummary } from "@/components/designer/generation-summary";
 import { InteriorStyleSelector } from "@/components/designer/interior-style-selector";
+import { QuotaUsageCard } from "@/components/designer/quota-usage-card";
 import { RecentGenerationHistory } from "@/components/designer/recent-generation-history";
 import { RedesignIntensitySelector } from "@/components/designer/redesign-intensity-selector";
 import { RoomPhotoPanel } from "@/components/designer/room-photo-panel";
@@ -57,6 +58,7 @@ import type {
   RoomType,
   VariationMode,
 } from "@/types/designer";
+import type { UserQuotaSummaryResponse } from "@/types/ai-cost";
 
 export interface DesignerWorkspaceProps {
   readonly data: DesignerPageData;
@@ -150,6 +152,11 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [quotaSummary, setQuotaSummary] =
+    useState<UserQuotaSummaryResponse | null>(null);
+  const [quotaUnavailableMsg, setQuotaUnavailableMsg] = useState<string | null>(
+    null,
+  );
 
   const submitLockRef = useRef(false);
   const idempotencyRef = useRef<{
@@ -219,6 +226,49 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
       cancelled = true;
     };
   }, [activeGenerationId, data.backendConfigured, data.project.id, data.room.id]);
+
+  // Fetch user-only quota summary when backend is configured; never invent allowances offline.
+  useEffect(() => {
+    if (!data.backendConfigured || sessionExpired) {
+      return;
+    }
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const res = await fetch("/api/designer/quotas", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) {
+          return;
+        }
+        if (res.status === 401) {
+          setSessionExpired(true);
+          return;
+        }
+        if (!res.ok) {
+          setQuotaUnavailableMsg(
+            "Quota details are temporarily unavailable from the backend.",
+          );
+          return;
+        }
+        const json = (await res.json()) as UserQuotaSummaryResponse;
+        setQuotaSummary(json);
+        setQuotaUnavailableMsg(null);
+      } catch {
+        if (!controller.signal.aborted) {
+          setQuotaUnavailableMsg(
+            "Quota details could not be loaded right now.",
+          );
+        }
+      }
+    })();
+    return () => {
+      controller.abort();
+    };
+  }, [data.backendConfigured, sessionExpired]);
 
   const handleSessionExpired = useCallback(() => {
     setSessionExpired(true);
@@ -695,6 +745,12 @@ export function DesignerWorkspace({ data }: DesignerWorkspaceProps) {
               budgetMax={budgetMax}
               currency={currency}
               redesignIntensity={redesignIntensity}
+            />
+
+            <QuotaUsageCard
+              quota={quotaSummary}
+              requestedCount={variationMode === "single" ? 1 : variationCount}
+              unavailableMessage={quotaUnavailableMsg}
             />
 
             <AIProcessingConsent
