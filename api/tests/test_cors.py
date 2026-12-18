@@ -31,7 +31,7 @@ class CorsPolicyTests(unittest.TestCase):
         self.assertEqual(status_code, 200)
         self.assertEqual(headers.get("access-control-allow-origin"), "http://localhost:3000")
         self.assertNotIn("access-control-allow-credentials", headers)
-        self.assertEqual(headers.get("access-control-expose-headers"), "X-Request-ID")
+        self.assertEqual(headers.get("access-control-expose-headers"), "X-Request-ID, Retry-After")
 
     def test_disallowed_origin_receives_no_allow_origin_header(self) -> None:
         status_code, headers, _ = asyncio.run(
