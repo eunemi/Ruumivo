@@ -130,6 +130,18 @@ test("sanitizeInternalRedirect blocks external URLs, encoded bypasses, traversal
     ),
     true,
   );
+  assert.equal(
+    isSupportedPostAuthPath(
+      "/projects/11111111-1111-4111-8111-111111111111/rooms/22222222-2222-4222-8222-222222222222/designs/33333333-3333-4333-8333-333333333333",
+    ),
+    true,
+  );
+  assert.equal(
+    isSupportedPostAuthPath(
+      "/projects/11111111-1111-4111-8111-111111111111/rooms/22222222-2222-4222-8222-222222222222/designs/not-a-uuid",
+    ),
+    false,
+  );
   assert.equal(isSupportedPostAuthPath("/projects/not-a-uuid/rooms/2/designer"), false);
   assert.equal(isSupportedPostAuthPath("/dashboard/nonexistent"), false);
   assert.equal(isSupportedPostAuthPath("/settings/admin"), false);
