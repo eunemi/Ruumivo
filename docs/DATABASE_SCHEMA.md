@@ -224,14 +224,13 @@ Migration `supabase/migrations/20261210000200_rls_and_grants.sql` enables RLS on
 
 ---
 
-## 7. Future Schema Expansion *(Planned — Not Implemented)*
+## 7. Future Schema Expansion *(Implemented Proposals vs. Deferred)*
 
-The following entities belong to later phases (AI Redesign Engine, Furniture Catalog, Project Boards, Commerce/Audit) and are intentionally **omitted** from the initial migration:
-
-- **AI Studio & Concepts:** `ai_design_generation_jobs` (`redesign_jobs`), `generated_room_designs` (`redesigns`), `design_variations`, `color_palettes`
-- **Furniture Discovery & Catalog:** `furniture_products` (`products`), `product_categories`, `retailers`, `product_recommendations`, `design_to_product_mappings`
-- **Shopping, Budgeting & Saved Items:** `wishlists`, `shopping_lists`, `shopping_list_items`, `budget_estimates` (`board_items`)
-- **Operations & Future AR/Billing:** `administrative_audit_logs`, `subscription_and_credit_records`, `3d_model_assets`
+- **Implemented Migration Prepared (`PART 13.1` — Execution Pending):** `supabase/migrations/20261219000400_furniture_catalogue_schema.sql` adds the 13 normalized Furniture Catalogue entities (`furniture_categories`, `furniture_brands`, `furniture_retailers`, `furniture_products`, `furniture_product_variants`, `furniture_product_images`, `furniture_attribute_definitions`, `furniture_category_attributes`, `furniture_product_attribute_values`, `furniture_variant_attribute_values`, `furniture_product_styles`, `furniture_product_room_types`, `furniture_retailer_offers`), 6 `SECURITY INVOKER` public views, separate opt-in taxonomy seed (`supabase/seeds/furniture_taxonomy_seed.sql`), and transactional SQL verification script (`supabase/tests/furniture_catalogue_verification.sql`). See [FURNITURE_CATALOGUE_ARCHITECTURE.md](./FURNITURE_CATALOGUE_ARCHITECTURE.md).
+- **Deferred Entities (Not Implemented):**
+  - **Catalogue Media, Admin RBAC & AI Matching (`PART 13.2`–`13.12`):** Admin role tables, `furniture-assets` Storage bucket (`PART 13.6`), `design_to_product_mappings` / `product_recommendations` (`PART 13.12`)
+  - **Shopping, Budgeting & Saved Items:** `wishlists`, `shopping_lists`, `shopping_list_items`, `budget_estimates` (`board_items`)
+  - **Operations & Future AR/Billing:** `administrative_audit_logs`, `subscription_and_credit_records`, `3d_model_assets`
 
 ---
 
