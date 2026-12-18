@@ -399,6 +399,8 @@ class Settings(BaseSettings):
     ai_workflow_enabled: bool = Field(default=False)
     ai_generation_emergency_disable: bool = Field(default=True)
     ai_generation_max_concurrent_per_user: int = Field(default=1, ge=1, le=5)
+    ai_generation_max_variations: int = Field(default=4, ge=1, le=4)
+    ai_generation_variation_concurrency: int = Field(default=1, ge=1, le=1)
     ai_generation_estimated_cost_usd: float = Field(default=0.04, ge=0.0, le=10.0)
     ai_analysis_estimated_cost_usd: float = Field(default=0.01, ge=0.0, le=10.0)
     ai_geometry_eval_estimated_cost_usd: float = Field(default=0.01, ge=0.0, le=10.0)
@@ -902,6 +904,8 @@ class Settings(BaseSettings):
             "ai_workflow_enabled": self.ai_workflow_enabled,
             "ai_generation_emergency_disable": self.ai_generation_emergency_disable,
             "ai_generation_max_concurrent_per_user": self.ai_generation_max_concurrent_per_user,
+            "ai_generation_max_variations": self.ai_generation_max_variations,
+            "ai_generation_variation_concurrency": self.ai_generation_variation_concurrency,
             "ai_workflow_deadline_seconds": self.ai_workflow_deadline_seconds,
             "ai_consent_policy_version": self.ai_consent_policy_version,
             "ai_allow_simulated_workflows": self.ai_allow_simulated_workflows,
