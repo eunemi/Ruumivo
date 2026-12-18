@@ -17,11 +17,18 @@ from app.core.logging import get_logger
 from app.integrations.supabase import create_storage_admin_supabase_client
 from app.schemas.design_persistence import (
     DesignGenerationRequestRecord,
+    DesignGenerationVariationRecord,
     GeneratedDesignRecord,
+    GeometryEvaluationRecord,
     RoomAnalysisRecord,
     RoomImageVersionRecord,
 )
-from app.schemas.generations import DesignAvailability, WorkflowStage
+from app.schemas.generations import (
+    DesignAvailability,
+    GroupExecutionStatus,
+    VariationExecutionStatus,
+    WorkflowStage,
+)
 from app.schemas.jobs import BackgroundJobResponse
 from app.schemas.projects import ProjectResponse
 from app.schemas.rooms import RoomResponse
@@ -29,18 +36,26 @@ from app.schemas.rooms import RoomResponse
 _logger = get_logger("ruumivo.api.ai.orchestration.workflow")
 
 _WORKFLOW_COLUMNS = (
-    "generation_request_id, background_job_id, user_id, current_stage, progress_type, "
+    "generation_request_id, background_job_id, user_id, current_stage, group_status, progress_type, "
     "stage_started_at, stage_completed_at, stage_history, design_availability, "
     "available_design_ids, outcome_uncertain, normalized_error_code, user_safe_error_message, "
     "compatible_room_analysis_id, consent_policy_version, created_at, updated_at"
 )
 _GEN_REQUEST_COLUMNS = (
     "id, user_id, project_id, room_id, room_image_version_id, room_analysis_id, "
-    "background_job_id, interior_style_id, provider, model, preference_snapshot, "
+    "background_job_id, interior_style_id, variation_mode, provider, model, preference_snapshot, "
     "design_plan_snapshot, prompt_template_version, style_definition_version, "
     "prompt_package_schema_version, generation_policy_version, prompt_fingerprint, "
     "requested_output_count, idempotency_key, request_fingerprint, request_status, "
     "provider_request_id, is_simulated, created_at, updated_at"
+)
+_VARIATION_COLUMNS = (
+    "id, generation_request_id, user_id, project_id, room_id, room_image_version_id, "
+    "variation_index, variation_directive_key, interior_style_id, preference_snapshot, "
+    "design_plan_snapshot, prompt_template_version, prompt_fingerprint, provider_operation_id, "
+    "execution_status, current_stage, progress, geometry_validation_status, design_availability, "
+    "design_id, outcome_uncertain, error_code, user_safe_error_message, started_at, completed_at, "
+    "created_at, updated_at"
 )
 _JOB_COLUMNS = (
     "id, project_id, room_id, job_type, status, progress, attempt_count, max_retries, "
@@ -62,6 +77,11 @@ _DESIGN_COLUMNS = (
     "provider_output_id, technical_validation_status, geometry_validation_status, "
     "authoritative_geometry_evaluation_id, publication_status, is_saved, is_simulated, "
     "storage_verified_at, deleted_at, created_at, updated_at"
+)
+_GEOM_EVAL_COLUMNS = (
+    "id, generated_design_id, user_id, schema_version, evaluation_policy_version, "
+    "evaluation_method, acceptance_status, provider, model, provider_request_id, "
+    "evaluation_data, processing_duration_ms, is_simulated, created_at"
 )
 
 
@@ -292,6 +312,64 @@ class AIWorkflowRepository:
         if not rows or not isinstance(rows[0], dict):
             return None
         return GeneratedDesignRecord.model_validate(rows[0])
+
+    async def get_room_image_version_for_room_user(
+        self,
+        *,
+        user_id: UUID,
+        project_id: UUID,
+        room_id: UUID,
+        version_id: UUID,
+    ) -> RoomImageVersionRecord | None:
+        """Reads an immutable source photograph revision strictly scoped to owner/project/room."""
+        client = self._require_user_client()
+        try:
+            resp = await (
+                client.table("room_image_versions")
+                .select(_RIV_COLUMNS)
+                .eq("user_id", str(user_id))
+                .eq("project_id", str(project_id))
+                .eq("room_id", str(room_id))
+                .eq("id", str(version_id))
+                .limit(1)
+                .execute()
+            )
+        except PostgrestAPIError as exc:
+            _raise_for_postgrest(exc, operation="get_room_image_version_for_room_user")
+        except (httpx.TimeoutException, httpx.RequestError) as exc:
+            raise DatabaseServiceUnavailableError() from exc
+        rows = resp.data if isinstance(resp.data, list) else []
+        if not rows or not isinstance(rows[0], dict):
+            return None
+        return RoomImageVersionRecord.model_validate(rows[0])
+
+    async def get_geometry_evaluation_for_design_user(
+        self,
+        *,
+        user_id: UUID,
+        generated_design_id: UUID,
+        evaluation_id: UUID,
+    ) -> GeometryEvaluationRecord | None:
+        """Reads an authoritative geometry evaluation strictly scoped to caller and design."""
+        client = self._require_user_client()
+        try:
+            resp = await (
+                client.table("geometry_evaluations")
+                .select(_GEOM_EVAL_COLUMNS)
+                .eq("user_id", str(user_id))
+                .eq("generated_design_id", str(generated_design_id))
+                .eq("id", str(evaluation_id))
+                .limit(1)
+                .execute()
+            )
+        except PostgrestAPIError as exc:
+            _raise_for_postgrest(exc, operation="get_geometry_evaluation_for_design_user")
+        except (httpx.TimeoutException, httpx.RequestError) as exc:
+            raise DatabaseServiceUnavailableError() from exc
+        rows = resp.data if isinstance(resp.data, list) else []
+        if not rows or not isinstance(rows[0], dict):
+            return None
+        return GeometryEvaluationRecord.model_validate(rows[0])
 
     # ------------------------------------------------------------------
     # Trusted worker-only admin reads (zero stored user access tokens!)
@@ -569,6 +647,232 @@ class AIWorkflowRepository:
                 "p_actual_cost_usd": str(actual_cost_usd) if actual_cost_usd is not None else None,
                 "p_error_code": error_code,
                 "p_release_ceiling_on_cancel_or_fail": release_ceiling_on_cancel_or_fail,
+            },
+        )
+
+    async def list_variations_for_generation_user(
+        self,
+        *,
+        user_id: UUID,
+        generation_id: UUID,
+    ) -> list[DesignGenerationVariationRecord]:
+        client = self._require_user_client()
+        try:
+            resp = await (
+                client.table("design_generation_variations")
+                .select(_VARIATION_COLUMNS)
+                .eq("user_id", str(user_id))
+                .eq("generation_request_id", str(generation_id))
+                .order("variation_index", desc=False)
+                .execute()
+            )
+        except PostgrestAPIError as exc:
+            _raise_for_postgrest(exc, operation="list_variations_for_generation_user")
+        except (httpx.TimeoutException, httpx.RequestError) as exc:
+            raise DatabaseServiceUnavailableError() from exc
+        rows = resp.data if isinstance(resp.data, list) else []
+        return [DesignGenerationVariationRecord.model_validate(r) for r in rows if isinstance(r, dict)]
+
+    async def list_variations_for_generation_admin(
+        self,
+        *,
+        user_id: UUID,
+        generation_id: UUID,
+    ) -> list[DesignGenerationVariationRecord]:
+        client = await self._get_admin_client()
+        try:
+            resp = await (
+                client.table("design_generation_variations")
+                .select(_VARIATION_COLUMNS)
+                .eq("user_id", str(user_id))
+                .eq("generation_request_id", str(generation_id))
+                .order("variation_index", desc=False)
+                .execute()
+            )
+        except PostgrestAPIError as exc:
+            _raise_for_postgrest(exc, operation="list_variations_for_generation_admin")
+        except (httpx.TimeoutException, httpx.RequestError) as exc:
+            raise DatabaseServiceUnavailableError() from exc
+        rows = resp.data if isinstance(resp.data, list) else []
+        return [DesignGenerationVariationRecord.model_validate(r) for r in rows if isinstance(r, dict)]
+
+    async def create_variation_generation_submission_atomic(
+        self,
+        *,
+        user_id: UUID,
+        project_id: UUID,
+        room_id: UUID,
+        room_image_version_id: UUID,
+        interior_style_id: UUID | None,
+        variation_mode: str,
+        requested_output_count: int,
+        variations: list[dict[str, Any]],
+        provider: str,
+        model: str,
+        preference_snapshot: dict[str, Any],
+        design_plan_snapshot: dict[str, Any],
+        prompt_template_version: str,
+        style_definition_version: str,
+        prompt_package_schema_version: str,
+        generation_policy_version: str,
+        prompt_fingerprint: str,
+        idempotency_key: str,
+        request_fingerprint: str,
+        consent_policy_version: str,
+        max_pending_per_user: int,
+        enforce_spending_ceiling: bool,
+        estimated_total_cost_usd: Decimal,
+        planned_billable_ops: int,
+        is_simulated: bool,
+    ) -> dict[str, Any]:
+        return await self._run_rpc(
+            rpc_name="create_variation_generation_submission_atomic",
+            params={
+                "p_user_id": str(user_id),
+                "p_project_id": str(project_id),
+                "p_room_id": str(room_id),
+                "p_room_image_version_id": str(room_image_version_id),
+                "p_interior_style_id": str(interior_style_id) if interior_style_id else None,
+                "p_variation_mode": variation_mode,
+                "p_requested_output_count": requested_output_count,
+                "p_variations": variations,
+                "p_provider": provider,
+                "p_model": model,
+                "p_preference_snapshot": preference_snapshot,
+                "p_design_plan_snapshot": design_plan_snapshot,
+                "p_prompt_template_version": prompt_template_version,
+                "p_style_definition_version": style_definition_version,
+                "p_prompt_package_schema_version": prompt_package_schema_version,
+                "p_generation_policy_version": generation_policy_version,
+                "p_prompt_fingerprint": prompt_fingerprint,
+                "p_idempotency_key": idempotency_key,
+                "p_request_fingerprint": request_fingerprint,
+                "p_consent_policy_version": consent_policy_version,
+                "p_max_pending_per_user": max_pending_per_user,
+                "p_enforce_spending_ceiling": enforce_spending_ceiling,
+                "p_estimated_total_cost_usd": str(estimated_total_cost_usd),
+                "p_planned_billable_ops": planned_billable_ops,
+                "p_is_simulated": is_simulated,
+            },
+        )
+
+    async def update_variation_state(
+        self,
+        *,
+        job_id: UUID,
+        lease_token: UUID,
+        variation_id: UUID,
+        execution_status: VariationExecutionStatus,
+        current_stage: WorkflowStage,
+        progress: int | None = None,
+        geometry_validation_status: str | None = None,
+        design_availability: DesignAvailability | None = None,
+        design_id: UUID | None = None,
+        provider_operation_id: UUID | None = None,
+        prompt_fingerprint: str | None = None,
+        design_plan_snapshot: dict[str, Any] | None = None,
+        outcome_uncertain: bool | None = None,
+        error_code: str | None = None,
+        user_safe_error_message: str | None = None,
+    ) -> tuple[str, bool]:
+        data = await self._run_rpc(
+            rpc_name="update_generation_variation_state",
+            params={
+                "p_job_id": str(job_id),
+                "p_lease_token": str(lease_token),
+                "p_variation_id": str(variation_id),
+                "p_execution_status": execution_status,
+                "p_current_stage": current_stage,
+                "p_progress": progress,
+                "p_geometry_validation_status": geometry_validation_status,
+                "p_design_availability": design_availability,
+                "p_design_id": str(design_id) if design_id else None,
+                "p_provider_operation_id": str(provider_operation_id) if provider_operation_id else None,
+                "p_prompt_fingerprint": prompt_fingerprint,
+                "p_design_plan_snapshot": design_plan_snapshot,
+                "p_outcome_uncertain": outcome_uncertain,
+                "p_error_code": error_code,
+                "p_user_safe_error_message": user_safe_error_message,
+            },
+        )
+        return str(data.get("outcome") or "stale_lease"), bool(data.get("cancel_requested", False))
+
+    async def reserve_variation_provider_operation(
+        self,
+        *,
+        user_id: UUID,
+        generation_request_id: UUID,
+        variation_id: UUID | None,
+        variation_index: int,
+        operation_id: UUID,
+        attempt_number: int,
+        operation_type: Literal["room_analysis", "image_generation", "geometry_evaluation"],
+        provider: str,
+        model: str,
+        authorized_max_cost_usd: Decimal,
+        enforce_ceiling: bool,
+        is_simulated: bool,
+    ) -> dict[str, Any]:
+        return await self._run_rpc(
+            rpc_name="reserve_ai_variation_provider_operation",
+            params={
+                "p_user_id": str(user_id),
+                "p_generation_request_id": str(generation_request_id),
+                "p_variation_id": str(variation_id) if variation_id else None,
+                "p_variation_index": variation_index,
+                "p_operation_id": str(operation_id),
+                "p_attempt_number": attempt_number,
+                "p_operation_type": operation_type,
+                "p_provider": provider,
+                "p_model": model,
+                "p_authorized_max_cost_usd": str(authorized_max_cost_usd),
+                "p_enforce_ceiling": enforce_ceiling,
+                "p_is_simulated": is_simulated,
+            },
+        )
+
+    async def finalize_variation_group_workflow(
+        self,
+        *,
+        job_id: UUID,
+        lease_token: UUID,
+        generation_id: UUID,
+        current_stage: WorkflowStage,
+        group_status: GroupExecutionStatus,
+        design_availability: DesignAvailability,
+        available_design_ids: list[UUID] | None = None,
+        outcome_uncertain: bool = False,
+        normalized_error_code: str | None = None,
+        user_safe_error_message: str | None = None,
+    ) -> str:
+        data = await self._run_rpc(
+            rpc_name="finalize_variation_group_workflow",
+            params={
+                "p_job_id": str(job_id),
+                "p_lease_token": str(lease_token),
+                "p_generation_id": str(generation_id),
+                "p_current_stage": current_stage,
+                "p_group_status": group_status,
+                "p_design_availability": design_availability,
+                "p_available_design_ids": [str(x) for x in (available_design_ids or [])],
+                "p_outcome_uncertain": outcome_uncertain,
+                "p_normalized_error_code": normalized_error_code,
+                "p_user_safe_error_message": user_safe_error_message,
+            },
+        )
+        return str(data.get("outcome") or "stale_lease")
+
+    async def sync_cancelled_generation_variations(
+        self,
+        *,
+        generation_id: UUID,
+        user_id: UUID,
+    ) -> dict[str, Any]:
+        return await self._run_rpc(
+            rpc_name="sync_cancelled_generation_variations",
+            params={
+                "p_generation_id": str(generation_id),
+                "p_user_id": str(user_id),
             },
         )
 
