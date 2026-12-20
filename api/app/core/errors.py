@@ -834,6 +834,102 @@ class AdminAuthorizationNotConfiguredError(AppError):
         )
 
 
+class AdminPermissionDeniedError(AppError):
+    """Raised when an authenticated account lacks the required admin permission (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "You do not have permission to perform this administrative action.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="ADMIN_PERMISSION_DENIED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AdminStepUpRequiredError(AppError):
+    """Raised when MFA (aal2) or recent authentication is required for a sensitive op (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Multi-factor or recent authentication is required for this sensitive operation.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="ADMIN_STEP_UP_REQUIRED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AdminEmailVerificationRequiredError(AppError):
+    """Raised when an unverified email account attempts administrative access (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "A verified email address is required for administrative access.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="ADMIN_EMAIL_NOT_VERIFIED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AdminPrivilegeEscalationError(AppError):
+    """Raised when self-assignment or upward permission escalation is attempted (HTTP 403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "This administrative role change exceeds permitted authorization boundaries.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="ADMIN_PRIVILEGE_ESCALATION_BLOCKED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class LastSuperAdminProtectedError(AppError):
+    """Raised when revoking an assignment would remove the final active SUPER_ADMIN (HTTP 409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "The final active Super Administrator cannot be revoked.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="LAST_SUPER_ADMIN_PROTECTED",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+class AdminAuthorizationUnavailableError(AppError):
+    """Raised fail-closed when authoritative RBAC storage cannot be reached (HTTP 503)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Administrative authorization service is temporarily unavailable.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="ADMIN_AUTHORIZATION_UNAVAILABLE",
+            message=message,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
 class ValidationIssue(BaseModel):
     """Safe validation error item omitting submitted raw input values."""
 
