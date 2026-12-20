@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Badge, Button, Card, Input } from "@/components/ui";
 import { ProductMediaPanel } from "@/components/admin/media/product-media-panel";
+import { ProductSpecsOffersPanel } from "@/components/admin/products/product-specs-offers-panel";
 import {
   getPublicationStatusMeta,
   normalizeProductSlug,
@@ -37,6 +38,8 @@ export function ProductEditorForm({
   const router = useRouter();
   const canManageVariants = hasAdminPermission(admin.permissions, "catalogue.variants.manage");
   const canManageMedia = hasAdminPermission(admin.permissions, "catalogue.media.manage");
+  const canManageAttrs = hasAdminPermission(admin.permissions, "catalogue.attributes.manage");
+  const canManageOffers = hasAdminPermission(admin.permissions, "catalogue.offers.manage");
   const canPublish = hasAdminPermission(admin.permissions, "catalogue.products.publish");
   const canArchive = hasAdminPermission(admin.permissions, "catalogue.products.archive");
   const canUpdateDraft = hasAdminPermission(admin.permissions, "catalogue.products.update_draft");
@@ -640,6 +643,16 @@ export function ProductEditorForm({
             onMediaChanged={() => setRefreshTick((t) => t + 1)}
           />
 
+          {/* Specifications, Pricing & Availability (PART 13.7) */}
+          <ProductSpecsOffersPanel
+            productId={product.id}
+            categoryId={product.category_id}
+            variants={product.variants}
+            canEditSpecs={canManageAttrs && canEditCurrentProduct}
+            canManageOffers={canManageOffers}
+            onUpdated={() => setRefreshTick((t) => t + 1)}
+          />
+
           {/* Publication Readiness & Future Module Summaries */}
           <Card padding="lg" elevation="sm" className="space-y-4 bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -649,7 +662,7 @@ export function ProductEditorForm({
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              Policy: {product.readiness.validation_policy_version} · Media: {product.media_count} · Attributes: {product.attribute_count} (editor in PART 13.7) · Active Offers: {product.active_offer_count}
+              Policy: {product.readiness.validation_policy_version} · Media: {product.media_count} · Attributes: {product.attribute_count} · Active Offers: {product.active_offer_count}
             </p>
             {product.readiness.blocking_issues.length > 0 ? (
               <ul className="space-y-1 rounded-xl border border-error/25 bg-error-surface p-3 text-xs text-error">
