@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test tests/security-regression.test.mjs tests/designer.test.mjs tests/comparison.test.mjs tests/variations.test.mjs tests/admin-rbac.test.mjs tests/categories.test.mjs tests/products.test.mjs tests/media.test.mjs"
+    "test": "tsc -p tsconfig.test.json && node --test tests/security-regression.test.mjs tests/designer.test.mjs tests/comparison.test.mjs tests/variations.test.mjs tests/admin-rbac.test.mjs tests/categories.test.mjs tests/products.test.mjs tests/media.test.mjs tests/attributes-offers.test.mjs tests/brands-retailers.test.mjs tests/public-catalogue.test.mjs tests/public-search-pdp.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
