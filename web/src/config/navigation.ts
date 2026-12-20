@@ -7,11 +7,11 @@ export interface NavigationItem {
 }
 
 export const PRIMARY_NAV_ITEMS: ReadonlyArray<NavigationItem> = [
-  { label: "Home", href: "#home", status: "ready" },
-  { label: "Explore Styles", href: "#explore-styles", status: "ready" },
-  { label: "How It Works", href: "#how-it-works", status: "ready" },
-  { label: "Furniture", href: "#furniture", status: "ready" },
-  { label: "Inspiration", href: "#transformations", status: "ready" },
+  { label: "Home", href: "/#home", status: "ready" },
+  { label: "Explore Styles", href: "/#explore-styles", status: "ready" },
+  { label: "How It Works", href: "/#how-it-works", status: "ready" },
+  { label: "Furniture", href: "/furniture", status: "ready" },
+  { label: "Inspiration", href: "/#transformations", status: "ready" },
 ];
 
 /**
@@ -44,10 +44,10 @@ export const DASHBOARD_ACTION: NavigationItem = {
 };
 
 export const FOOTER_EXPLORE_LINKS: ReadonlyArray<NavigationItem> = [
-  { label: "Interior Styles", href: "#explore-styles", status: "ready" },
-  { label: "Room Inspiration", href: "#transformations", status: "ready" },
-  { label: "Furniture", href: "#furniture", status: "ready" },
-  { label: "How It Works", href: "#how-it-works", status: "ready" },
+  { label: "Interior Styles", href: "/#explore-styles", status: "ready" },
+  { label: "Room Inspiration", href: "/#transformations", status: "ready" },
+  { label: "Furniture", href: "/furniture", status: "ready" },
+  { label: "How It Works", href: "/#how-it-works", status: "ready" },
 ];
 
 export const FOOTER_COMPANY_LINKS: ReadonlyArray<NavigationItem> = [
