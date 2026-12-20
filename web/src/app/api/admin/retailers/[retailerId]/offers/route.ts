@@ -1,0 +1,7 @@
+import type { NextRequest } from "next/server";
+import { forwardToFastApi } from "@/lib/designer/backend-proxy";
+export const dynamic = "force-dynamic";
+export async function GET(request: NextRequest, context: { params: Promise<{ retailerId: string }> }) {
+  const { retailerId } = await context.params;
+  return forwardToFastApi({ request, apiPath: `/api/v1/admin/retailers/${retailerId}/offers`, method: "GET", mutating: false });
+}
