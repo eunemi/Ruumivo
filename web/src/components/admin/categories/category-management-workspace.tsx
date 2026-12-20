@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card } from "@/components/ui";
 import { CategoryConfirmDialog } from "@/components/admin/categories/category-confirm-dialog";
 import { CategoryFormDialog } from "@/components/admin/categories/category-form-dialog";
+import { CategoryImageDialog } from "@/components/admin/media/category-image-dialog";
 import { getCategoryStatusPresentation } from "@/lib/admin/category-validation";
 import { hasAdminPermission, type AdminMeResponse } from "@/types/admin";
 import {
@@ -59,6 +60,7 @@ export function CategoryManagementWorkspace({
     readonly mode: "archive" | "restore";
     readonly category: CategoryItem;
   } | null>(null);
+  const [imageDialogCat, setImageDialogCat] = useState<CategoryItem | null>(null);
   const [confirmSubmitting, setConfirmSubmitting] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
@@ -295,6 +297,14 @@ export function CategoryManagementWorkspace({
                     Add Subcategory
                   </Button>
                 ) : null}
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setImageDialogCat(node)}
+                >
+                  Image
+                </Button>
 
                 {node.is_active && canArchive ? (
                   <Button
@@ -550,6 +560,18 @@ export function CategoryManagementWorkspace({
             setConfirmError(null);
           }}
           onConfirm={() => void handleConfirmLifecycle()}
+        />
+      ) : null}
+
+      {imageDialogCat ? (
+        <CategoryImageDialog
+          categoryId={imageDialogCat.id}
+          categoryName={imageDialogCat.name}
+          canUpdate={canUpdate}
+          onClose={() => {
+            setImageDialogCat(null);
+            reloadCategories();
+          }}
         />
       ) : null}
     </div>
