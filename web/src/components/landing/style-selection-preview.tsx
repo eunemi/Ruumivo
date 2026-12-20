@@ -11,7 +11,7 @@ export interface StyleSelectionPreviewProps {
 }
 
 /**
- * Illustrative Step 02 preview displaying style thumbnails, palette swatches, and INR budget pills.
+ * Dark-studio Step 02 preview displaying style plates, material swatches, and INR budget tiers.
  */
 export function StyleSelectionPreview({
   data = STYLE_SELECTION_PREVIEW_DATA,
@@ -28,12 +28,12 @@ export function StyleSelectionPreview({
   return (
     <div
       aria-label="Illustrative style and budget customization preview"
-      className="flex flex-col rounded-2xl border border-border bg-surface p-3.5 shadow-[var(--shadow-subtle)]"
+      className="flex flex-col gap-3"
     >
-      <div className="flex min-h-[14rem] w-full flex-col justify-between gap-3 rounded-xl border border-border bg-background p-3 lg:aspect-[4/3]">
+      <div className="flex min-h-[14rem] w-full flex-col justify-between gap-4 rounded-[4px] border border-background/14 bg-foreground/45 p-3.5 lg:aspect-[4/3]">
         {/* Style thumbnail selector */}
-        <div className="space-y-2">
-          <p className="font-sans text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+        <div className="space-y-2.5">
+          <p className="type-index text-[10px] text-background/60">
             Interior Style
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -43,13 +43,13 @@ export function StyleSelectionPreview({
                 <div
                   key={style.id}
                   className={cn(
-                    "overflow-hidden rounded-lg border bg-surface p-1",
+                    "overflow-hidden rounded-[3px] border p-1 transition-colors",
                     isSelected
-                      ? "border-primary ring-1 ring-primary"
-                      : "border-border",
+                      ? "border-accent bg-accent/12"
+                      : "border-background/12 bg-background/5",
                   )}
                 >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px]">
                     <Image
                       src={style.imageSrc}
                       alt={style.name}
@@ -58,7 +58,7 @@ export function StyleSelectionPreview({
                       className="object-cover"
                     />
                   </div>
-                  <p className="mt-1 truncate text-center font-sans text-[11px] font-medium text-foreground">
+                  <p className="mt-1.5 truncate text-center font-sans text-[10px] font-medium text-background/90">
                     {style.name}
                   </p>
                 </div>
@@ -68,9 +68,9 @@ export function StyleSelectionPreview({
         </div>
 
         {/* Palette & INR Budget row */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 border-t border-background/10 pt-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <div className="space-y-1.5">
-            <p className="font-sans text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+            <p className="type-index text-[10px] text-background/60">
               Palette
             </p>
             <div className="flex items-center gap-1.5">
@@ -79,14 +79,17 @@ export function StyleSelectionPreview({
                   key={swatch.label}
                   title={swatch.label}
                   aria-label={swatch.label}
-                  className={cn("h-5 w-5 rounded-full", swatch.colorClass)}
+                  className={cn(
+                    "h-5 w-5 rounded-full ring-1 ring-background/25",
+                    swatch.colorClass,
+                  )}
                 />
               ))}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <p className="font-sans text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+            <p className="type-index text-[10px] text-background/60">
               Budget
             </p>
             <div className="flex flex-wrap items-center gap-1">
@@ -96,10 +99,10 @@ export function StyleSelectionPreview({
                   <span
                     key={amount}
                     className={cn(
-                      "rounded-md border px-1.5 py-0.5 font-sans text-[11px] font-medium tabular-nums",
+                      "rounded-[2px] border px-1.5 py-0.5 font-sans text-[10px] font-medium tabular-nums",
                       isSelected
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-surface text-foreground",
+                        ? "border-accent bg-accent text-foreground"
+                        : "border-background/18 text-background/80",
                     )}
                   >
                     {amount}
@@ -111,11 +114,11 @@ export function StyleSelectionPreview({
         </div>
       </div>
 
-      <div className="mt-3 flex min-h-14 items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2">
-        <span className="truncate font-sans text-xs font-medium text-foreground">
+      <div className="flex min-h-11 items-center justify-between gap-2 border-t border-background/12 pt-2.5">
+        <span className="truncate font-sans text-xs font-medium text-background/90">
           Selected: {selectedStyleName}
         </span>
-        <span className="shrink-0 type-caption tabular-nums text-primary font-semibold">
+        <span className="shrink-0 type-caption font-semibold tabular-nums text-accent">
           {data.selectedBudget}
         </span>
       </div>
