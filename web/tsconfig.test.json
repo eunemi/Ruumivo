@@ -27,6 +27,10 @@
     "src/lib/designer/validation.ts",
     "src/lib/designer/status-presentation.ts",
     "src/lib/designer/comparison.ts",
-    "src/types/admin.ts"
+    "src/types/admin.ts",
+    "src/types/categories.ts",
+    "src/lib/admin/category-validation.ts",
+    "src/types/products.ts",
+    "src/lib/admin/product-validation.ts"
   ]
 }
