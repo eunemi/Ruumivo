@@ -4,11 +4,10 @@
  * implemented protected pages, and future planned protected routes without creating placeholder pages.
  */
 
-export const PUBLIC_ROUTES = ["/"] as const;
+export const PUBLIC_ROUTES = ["/", "/furniture"] as const;
 
 export const PLANNED_PUBLIC_ROUTES = [
   "/styles",
-  "/furniture",
   "/transformations",
 ] as const;
 
@@ -71,6 +70,12 @@ const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/admin/products",
   "/admin/products/new",
   "/admin/media",
+  "/admin/attributes",
+  "/admin/offers",
+  "/admin/brands",
+  "/admin/brands/new",
+  "/admin/retailers",
+  "/admin/retailers/new",
   "/admin/ai-usage",
   "/admin/access-denied",
 ];
@@ -126,11 +131,19 @@ export function isAuthNoStoreRoute(pathname: string): boolean {
 const ADMIN_PRODUCT_PATH_PATTERN =
   /^\/admin\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/edit)?$/i;
 
+const ADMIN_BRAND_PATH_PATTERN =
+  /^\/admin\/brands\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ADMIN_RETAILER_PATH_PATTERN =
+  /^\/admin\/retailers\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function isSupportedPostAuthPath(pathname: string): boolean {
   return (
     SUPPORTED_POST_AUTH_PATHS.includes(pathname) ||
     ROOM_DESIGNER_PATH_PATTERN.test(pathname) ||
     ROOM_DESIGN_DETAIL_PATH_PATTERN.test(pathname) ||
-    ADMIN_PRODUCT_PATH_PATTERN.test(pathname)
+    ADMIN_PRODUCT_PATH_PATTERN.test(pathname) ||
+    ADMIN_BRAND_PATH_PATTERN.test(pathname) ||
+    ADMIN_RETAILER_PATH_PATTERN.test(pathname)
   );
 }
