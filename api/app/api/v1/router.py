@@ -4,9 +4,13 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     admin,
+    admin_attributes,
+    admin_brands,
     admin_categories,
     admin_media,
+    admin_offers,
     admin_products,
+    admin_retailers,
     ai_usage,
     auth,
     catalogue_media,
@@ -15,6 +19,8 @@ from app.api.v1.endpoints import (
     health,
     jobs,
     projects,
+    public_catalogue,
+    public_search,
     room_images,
     rooms,
 )
@@ -36,6 +42,12 @@ def create_api_v1_router() -> APIRouter:
     router.include_router(admin_categories.router)
     router.include_router(admin_products.router)
     router.include_router(admin_media.router)
+    router.include_router(admin_attributes.router)
+    router.include_router(admin_offers.router)
+    router.include_router(admin_brands.router)
+    router.include_router(admin_retailers.router)
+    router.include_router(public_catalogue.router)
+    router.include_router(public_search.router)
     router.include_router(catalogue_media.router)
     return router
 
