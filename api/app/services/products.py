@@ -288,7 +288,7 @@ class SupabaseProductRepository:
             cats = await self._client.table("furniture_categories").select("id, name, parent_id, is_active").execute()
             brands = await self._client.table("furniture_brands").select("id, name, is_active").execute()
             vars_r = await self._client.table("furniture_product_variants").select("id, product_id, sku, variant_name, is_default, manufacturer_variant_identifier, color_name, color_hex, width_mm, depth_mm, height_mm, weight_grams, is_active, created_at, updated_at").execute()
-            imgs = await self._client.table("furniture_product_images").select("product_id, storage_path, alt_text, image_role, rights_status, is_public_eligible, sort_order").execute()
+            imgs = await self._client.table("furniture_product_images").select("product_id, storage_path, alt_text, image_role, rights_status, is_public_eligible, media_status, sort_order").execute()
             stys = await self._client.table("furniture_product_styles").select("product_id, style_id").execute()
             rms = await self._client.table("furniture_product_room_types").select("product_id, room_type").execute()
             offers = await self._client.table("furniture_retailer_offers").select("variant_id, offer_status").execute()
@@ -310,7 +310,7 @@ class SupabaseProductRepository:
 
         img_map: dict[str, list[dict[str, Any]]] = {}
         for im in (imgs.data or []):
-            if isinstance(im, dict) and im.get("product_id"):
+            if isinstance(im, dict) and im.get("product_id") and im.get("media_status", "ready") == "ready":
                 img_map.setdefault(str(im["product_id"]), []).append(im)
 
         sty_map: dict[str, list[UUID]] = {}
