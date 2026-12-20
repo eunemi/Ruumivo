@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { Badge } from "@/components/ui";
 import { ROOM_TRANSFORMATION_PREVIEW_DATA } from "@/data/how-it-works";
 import type { RoomTransformationPreviewData } from "@/types/how-it-works";
 
@@ -8,7 +7,7 @@ export interface RoomTransformationPreviewProps {
 }
 
 /**
- * Illustrative Step 03 preview presenting the redesigned room and matched furniture indicators.
+ * Dark-studio Step 03 preview presenting the redesigned room and matched furniture notes.
  */
 export function RoomTransformationPreview({
   data = ROOM_TRANSFORMATION_PREVIEW_DATA,
@@ -16,9 +15,9 @@ export function RoomTransformationPreview({
   return (
     <div
       aria-label="Illustrative AI room transformation preview"
-      className="flex flex-col rounded-2xl border border-border bg-surface p-3.5 shadow-[var(--shadow-subtle)]"
+      className="flex flex-col gap-3"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border bg-secondary">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[4px] border border-background/15 bg-foreground">
         <Image
           src={data.imageSrc}
           alt={data.imageAlt}
@@ -27,15 +26,15 @@ export function RoomTransformationPreview({
           className="object-cover"
         />
 
-        <div className="pointer-events-none absolute top-2.5 left-2.5">
-          <Badge variant="primary">{data.badgeLabel}</Badge>
-        </div>
+        <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-[2px] bg-primary/92 px-2.5 py-1 font-sans text-[10px] font-semibold tracking-[0.12em] text-primary-foreground uppercase backdrop-blur-sm">
+          {data.badgeLabel}
+        </span>
 
         <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex flex-wrap gap-1.5">
           {data.furnitureTags.map((tag) => (
             <span
               key={tag}
-              className="rounded-full border border-border bg-surface px-2.5 py-0.5 font-sans text-[11px] font-medium text-foreground shadow-[var(--shadow-subtle)]"
+              className="rounded-[2px] border border-background/18 bg-foreground/82 px-2 py-0.5 font-sans text-[10px] font-medium text-background backdrop-blur-sm"
             >
               {tag}
             </span>
@@ -43,11 +42,11 @@ export function RoomTransformationPreview({
         </div>
       </div>
 
-      <div className="mt-3 flex min-h-14 items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2">
-        <span className="truncate font-sans text-xs font-medium text-foreground">
+      <div className="flex min-h-11 items-center justify-between gap-2 border-t border-background/12 pt-2.5">
+        <span className="truncate font-sans text-xs font-medium text-background/90">
           {data.styleLabel}
         </span>
-        <span className="shrink-0 type-caption tabular-nums text-muted-foreground">
+        <span className="shrink-0 type-caption tabular-nums text-background/60">
           {data.furnitureTags.length} pieces
         </span>
       </div>
