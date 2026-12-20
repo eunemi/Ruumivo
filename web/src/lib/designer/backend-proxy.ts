@@ -199,7 +199,7 @@ export function validateUuidParams(
 export async function forwardToFastApi(params: {
   readonly request: NextRequest;
   readonly apiPath: string;
-  readonly method: "GET" | "POST" | "PATCH" | "DELETE";
+  readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly mutating: boolean;
   readonly queryString?: string;
   readonly body?: BodyInit | null;
