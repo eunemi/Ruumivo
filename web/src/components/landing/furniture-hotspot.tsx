@@ -3,7 +3,10 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/format-currency";
-import type { FurnitureHotspot as FurnitureHotspotData, FurnitureProduct } from "@/types/furniture";
+import type {
+  FurnitureHotspot as FurnitureHotspotData,
+  FurnitureProduct,
+} from "@/types/furniture";
 
 export interface FurnitureHotspotProps {
   readonly hotspot: FurnitureHotspotData;
@@ -14,7 +17,7 @@ export interface FurnitureHotspotProps {
 }
 
 /**
- * Interactive percentage-positioned hotspot marker with an accessible product popover.
+ * Interactive percentage-positioned hotspot marker with subtle beacon ring and accessible popover.
  */
 export function FurnitureHotspot({
   hotspot,
@@ -68,7 +71,7 @@ export function FurnitureHotspot({
     hotspot.popoverPlacement ?? (hotspot.yPercent >= 60 ? "top" : "bottom");
 
   const verticalPositionClass =
-    verticalPlacement === "top" ? "bottom-full mb-2" : "top-full mt-2";
+    verticalPlacement === "top" ? "bottom-full mb-2.5" : "top-full mt-2.5";
 
   return (
     <div
@@ -87,24 +90,30 @@ export function FurnitureHotspot({
         aria-controls={popoverId}
         onClick={() => (isActive ? onClose() : onSelect(hotspot.id))}
         className={cn(
-          "group flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150",
+          "group relative flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-200",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           isActive && "scale-105",
         )}
       >
+        {!isActive ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute h-7 w-7 animate-ping rounded-full bg-background/60 [animation-duration:2.6s]"
+          />
+        ) : null}
         <span
           aria-hidden="true"
           className={cn(
-            "flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-[var(--shadow-elevated)] transition-colors duration-150",
+            "relative flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-[0_6px_20px_-4px_rgba(34,37,33,0.4)] transition-colors duration-200",
             isActive
-              ? "border-surface bg-primary ring-4 ring-primary/25"
-              : "border-primary bg-surface group-hover:bg-secondary",
+              ? "border-background bg-foreground ring-4 ring-foreground/20"
+              : "border-background bg-primary group-hover:bg-foreground",
           )}
         >
           <span
             className={cn(
-              "h-2 w-2 rounded-full transition-colors duration-150",
-              isActive ? "bg-surface" : "bg-primary",
+              "h-1.5 w-1.5 rounded-full transition-colors duration-200",
+              isActive ? "bg-accent" : "bg-background",
             )}
           />
         </span>
@@ -116,15 +125,17 @@ export function FurnitureHotspot({
           role="region"
           aria-label={`${product.name} preview details`}
           className={cn(
-            "absolute z-40 w-44 rounded-xl border border-border bg-surface p-3.5 text-left shadow-[var(--shadow-elevated)] sm:w-60",
+            "absolute z-40 w-48 rounded-[6px] border border-foreground/15 bg-background/95 p-3.5 text-left shadow-[0_18px_40px_-14px_rgba(34,37,33,0.28)] backdrop-blur-md sm:w-60",
             horizontalPositionClass,
             verticalPositionClass,
           )}
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="type-label text-primary">{product.category}</p>
-              <p className="font-serif text-base font-medium leading-snug text-foreground">
+              <p className="type-index text-[10px] text-primary">
+                {product.category}
+              </p>
+              <p className="mt-0.5 font-serif text-base leading-snug font-normal text-foreground">
                 {product.name}
               </p>
             </div>
@@ -135,7 +146,7 @@ export function FurnitureHotspot({
                 triggerRef.current?.focus();
               }}
               aria-label={`Close ${product.name} preview`}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
               <svg
                 width="14"
@@ -154,13 +165,13 @@ export function FurnitureHotspot({
             </button>
           </div>
 
-          <p className="mt-1.5 font-sans text-sm font-semibold tabular-nums text-foreground">
+          <p className="mt-2 font-serif text-lg font-medium tabular-nums text-foreground">
             {formatINR(product.price)}
           </p>
           <p className="mt-1 type-caption text-muted-foreground">
             {product.material} · {product.color}
           </p>
-          <p className="mt-1.5 type-caption text-muted-foreground">
+          <p className="mt-1.5 border-t border-border pt-1.5 type-caption text-muted-foreground">
             Illustrative preview item
           </p>
         </div>
