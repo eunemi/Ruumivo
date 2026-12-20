@@ -26,6 +26,7 @@
     "src/lib/designer/constants.ts",
     "src/lib/designer/validation.ts",
     "src/lib/designer/status-presentation.ts",
-    "src/lib/designer/comparison.ts"
+    "src/lib/designer/comparison.ts",
+    "src/types/admin.ts"
   ]
 }
