@@ -1,5 +1,6 @@
+import { BlurText, Magnet } from "@/components/react-bits";
 import { ShopYourDesignInteractive } from "@/components/landing/shop-your-design-interactive";
-import { Button, Container, Section, SectionHeading } from "@/components/ui";
+import { Button, Container } from "@/components/ui";
 import {
   FEATURED_FURNITURE_PRODUCTS,
   ROOM_FURNITURE_HOTSPOTS,
@@ -18,7 +19,7 @@ export interface ShopYourDesignSectionProps {
 }
 
 /**
- * Furniture discovery section pairing an interactive hotspot room scene with sample product cards.
+ * Atelier lookbook pairing a sticky interactive room plate with a hairline-ruled furniture specification ledger.
  */
 export function ShopYourDesignSection({
   roomVisual = SHOP_ROOM_VISUAL,
@@ -26,12 +27,9 @@ export function ShopYourDesignSection({
   hotspots = ROOM_FURNITURE_HOTSPOTS,
 }: ShopYourDesignSectionProps) {
   return (
-    <Section
+    <section
       id="furniture"
-      spacing="md"
-      background="secondary"
-      bordered
-      className="scroll-mt-16 lg:scroll-mt-20"
+      className="scroll-mt-16 border-y border-border bg-secondary py-20 sm:py-24 lg:scroll-mt-[72px] lg:py-28"
     >
       <Container>
         <ShopYourDesignInteractive
@@ -39,30 +37,57 @@ export function ShopYourDesignSection({
           products={products}
           hotspots={hotspots}
           headingSlot={
-            <SectionHeading
-              eyebrow="FROM INSPIRATION TO REALITY"
-              title="Love the Look? Make It Yours."
-              description="Discover furniture, lighting, and décor inspired by your redesigned room. Explore products that suit your style, space, and budget."
-            />
+            <div className="space-y-3">
+              <p className="type-index flex items-center gap-3 text-primary">
+                <span className="h-px w-8 bg-primary/50" aria-hidden="true" />
+                05 / From Inspiration to Reality
+              </p>
+              <h2 className="type-editorial-h2 text-foreground">
+                <BlurText
+                  as="span"
+                  text="Love the Look?"
+                  trigger="view"
+                  animateBy="words"
+                  direction="bottom"
+                  effect="blur"
+                  blur={5}
+                  distance={10}
+                  delay={55}
+                  stepDuration={0.34}
+                  className="inline-flex flex-wrap"
+                />{" "}
+                <span className="italic text-primary">Make It Yours.</span>
+              </h2>
+              <p className="type-body max-w-md text-muted-foreground">
+                Discover furniture, lighting, and décor inspired by your
+                redesigned room. Pieces calibrated to your space and budget.
+              </p>
+            </div>
           }
           ctaSlot={
-            <div className="space-y-2.5 pt-1">
-              <Button
-                variant="primary"
-                size="lg"
-                aria-disabled="true"
-                data-cta-status="pending"
-                title="Full furniture catalog coming in a later phase"
-              >
-                Explore Furniture
-              </Button>
-              <p className="type-body-sm text-muted-foreground">
-                Find pieces that bring your vision to life.
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <Magnet padding={28} magnetStrength={5} maxOffset={5} scale={1.015}>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  aria-disabled="true"
+                  data-cta-status="pending"
+                  title="Full furniture catalog coming in a later phase"
+                  className="rounded-[4px]"
+                >
+                  Explore Furniture
+                  <span aria-hidden="true" className="text-accent">
+                    ↗
+                  </span>
+                </Button>
+              </Magnet>
+              <p className="type-caption text-muted-foreground">
+                Full catalog launching next phase.
               </p>
             </div>
           }
         />
       </Container>
-    </Section>
+    </section>
   );
 }
