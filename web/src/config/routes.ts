@@ -57,12 +57,18 @@ export const PLANNED_PROTECTED_ROUTES = [
 export const DEFAULT_AUTHENTICATED_ROUTE = "/dashboard";
 export const DEFAULT_UNAUTHENTICATED_ROUTE = "/";
 export const LOGIN_ROUTE = "/login";
+export const ADMIN_LOGIN_ROUTE = "/admin/login";
+export const ADMIN_HOME_ROUTE = "/admin";
+export const ADMIN_ACCESS_DENIED_ROUTE = "/admin/access-denied";
 
 const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/",
   "/dashboard",
   "/settings",
   "/designer",
+  "/admin",
+  "/admin/ai-usage",
+  "/admin/access-denied",
 ];
 
 const ROOM_DESIGNER_PATH_PATTERN =
@@ -80,6 +86,9 @@ function matchesRoutePrefix(pathname: string, prefix: string): boolean {
 }
 
 export function isProtectedRoute(pathname: string): boolean {
+  if (matchesRoutePrefix(pathname, ADMIN_LOGIN_ROUTE)) {
+    return false;
+  }
   return PROTECTED_ROUTES.some((route) =>
     matchesRoutePrefix(pathname, route),
   );
@@ -100,6 +109,7 @@ export function isGuestOnlyRoute(pathname: string): boolean {
 export function isAuthNoStoreRoute(pathname: string): boolean {
   return (
     isProtectedRoute(pathname) ||
+    matchesRoutePrefix(pathname, ADMIN_LOGIN_ROUTE) ||
     isProtectedApiRoute(pathname) ||
     isGuestOnlyRoute(pathname) ||
     AUTH_LIFECYCLE_ROUTES.some((route) => matchesRoutePrefix(pathname, route))
