@@ -4,6 +4,8 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     admin,
+    admin_categories,
+    admin_products,
     ai_usage,
     auth,
     designs,
@@ -29,6 +31,8 @@ def create_api_v1_router() -> APIRouter:
     router.include_router(designs.router)
     router.include_router(ai_usage.router)
     router.include_router(admin.router)
+    router.include_router(admin_categories.router)
+    router.include_router(admin_products.router)
     return router
 
 
