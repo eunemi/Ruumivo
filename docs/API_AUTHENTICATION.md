@@ -27,6 +27,7 @@ PostgreSQL / PostgREST (Row Level Security enforces auth.uid() = user_id)
 ```
 
 - **Identity Provider:** Supabase Auth exclusively issues and refreshes user tokens; FastAPI never signs JWTs, accepts password logins, issues sessions, or trusts unverified headers (`X-User-Id`, cookies, or client-supplied roles/IDs).
+- **Administrative Authorization (`PART 13.2`):** Protected `/api/v1/admin/*` and `GET /api/v1/admin/ai-usage` endpoints layer live PostgreSQL permission checks (`get_current_admin`, `require_permission`, `require_recent_authentication`) on top of verified `AuthenticatedUser` claims with `aal2` MFA step-up for sensitive ops. See [ADMIN_AUTHENTICATION_AND_RBAC.md](./ADMIN_AUTHENTICATION_AND_RBAC.md).
 - **Liveness vs Protected Operations:** `GET /api/v1/health` continues returning `200` without any Supabase configuration. Protected endpoints fail closed (`503 auth_service_unavailable`) when `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` are absent.
 
 ---
