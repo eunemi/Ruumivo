@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { FurnitureHotspot } from "@/components/landing/furniture-hotspot";
 import { FurnitureProductCard } from "@/components/landing/furniture-product-card";
-import { Badge } from "@/components/ui";
+import { CountUp } from "@/components/react-bits";
 import { calculateFurnitureEstimate, formatINR } from "@/lib/format-currency";
 import type {
   FurnitureHotspot as FurnitureHotspotData,
@@ -21,8 +21,8 @@ export interface ShopYourDesignInteractiveProps {
 }
 
 /**
- * Isolated client boundary managing room hotspot selection, popover visibility,
- * product card highlighting, and temporary local wishlist preview state.
+ * Client boundary coordinating interactive room hotspot pins, popover panels,
+ * ledger highlighting, temporary preview saves, and animated INR estimate rollup.
  */
 export function ShopYourDesignInteractive({
   roomVisual,
@@ -50,25 +50,27 @@ export function ShopYourDesignInteractive({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:items-start lg:gap-x-12 lg:gap-y-8 xl:gap-x-14">
-      {/* Heading: top on Mobile/Tablet, top-right on Desktop */}
-      <div className="lg:col-start-2 lg:row-start-1">{headingSlot}</div>
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-x-12 lg:gap-y-8 xl:gap-x-14">
+      {/* Heading: top on mobile/tablet, top-right on desktop */}
+      <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1">
+        {headingSlot}
+      </div>
 
-      {/* Room Visual + Hotspots: below heading on Mobile/Tablet, 55% left column on Desktop */}
-      <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
-        <div className="rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-subtle)] sm:p-4">
-          <div className="relative aspect-[1200/896] w-full rounded-xl bg-background">
+      {/* Sticky borderless room plate with calibrated hotspot beacons */}
+      <div className="lg:sticky lg:top-24 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <figure className="space-y-3">
+          <div className="relative aspect-[1200/896] w-full rounded-[6px] border border-border-strong/25 bg-background">
             <Image
               src={roomVisual.src}
               alt={roomVisual.alt}
               fill
-              sizes="(min-width: 1280px) 672px, (min-width: 1024px) 52vw, 100vw"
-              className="rounded-xl object-contain"
+              sizes="(min-width: 1280px) 740px, (min-width: 1024px) 56vw, 100vw"
+              className="rounded-[6px] object-contain"
             />
 
-            <div className="pointer-events-none absolute top-3 left-3 z-20">
-              <Badge variant="neutral">Illustrative Design Preview</Badge>
-            </div>
+            <span className="pointer-events-none absolute top-3 left-3 z-20 rounded-[2px] bg-foreground/78 px-2.5 py-1 font-sans text-[10px] font-semibold tracking-[0.14em] text-background uppercase backdrop-blur-sm">
+              Illustrative Design Preview
+            </span>
 
             {hotspots.map((hotspot) => {
               const matchedProduct = products.find(
@@ -91,19 +93,25 @@ export function ShopYourDesignInteractive({
             })}
           </div>
 
-          <p className="mt-3 type-caption text-muted-foreground">
-            Select any circular marker in the room to inspect sample product
-            details. Items and prices are illustrative examples.
-          </p>
-        </div>
+          <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border-strong/25 pb-3">
+            <span className="type-caption text-muted-foreground">
+              Select any circular marker in the room to inspect sample product
+              details.
+            </span>
+            <span className="type-index text-primary">
+              {String(products.length).padStart(2, "0")} Featured Pieces
+            </span>
+          </figcaption>
+        </figure>
       </div>
 
-      {/* Product Cards, Illustrative Estimate, & CTA: below room on Mobile/Tablet, bottom-right on Desktop */}
-      <div className="space-y-6 lg:col-start-2 lg:row-start-2">
-        <div className="space-y-3.5">
-          {products.map((product) => (
+      {/* Hairline-ruled atelier specification ledger + animated estimate */}
+      <div className="space-y-6 lg:col-span-5 lg:col-start-8 lg:row-start-2">
+        <div className="divide-y divide-border-strong/30 border-y border-border-strong/30">
+          {products.map((product, index) => (
             <FurnitureProductCard
               key={product.id}
+              index={index}
               product={product}
               isHighlighted={product.id === activeProductId}
               isPreviewSaved={previewSavedIds.includes(product.id)}
@@ -112,16 +120,27 @@ export function ShopYourDesignInteractive({
           ))}
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-subtle)] sm:p-5">
+        <div className="space-y-2 border-b border-border-strong/30 pb-5">
           <div className="flex items-baseline justify-between gap-4">
-            <span className="type-body-sm font-medium text-foreground">
-              Featured Products Estimate
+            <span className="type-index text-muted-foreground">
+              Featured Pieces Estimate
             </span>
-            <span className="font-serif text-2xl font-semibold tabular-nums text-foreground">
-              {formatINR(estimatedTotal)}
+            <span
+              className="font-serif text-3xl leading-none font-normal text-foreground tabular-nums sm:text-4xl"
+              aria-label={`Illustrative estimate ${formatINR(estimatedTotal)}`}
+            >
+              <CountUp
+                to={estimatedTotal}
+                from={Math.max(0, estimatedTotal - 18000)}
+                prefix="₹"
+                separator=","
+                duration={1.1}
+                easing="expo"
+                mode="roll"
+              />
             </span>
           </div>
-          <p className="mt-1.5 type-caption text-muted-foreground">
+          <p className="type-caption text-muted-foreground">
             Illustrative total for these three featured items only — not a full
             room makeover quote or live retail pricing.
           </p>
