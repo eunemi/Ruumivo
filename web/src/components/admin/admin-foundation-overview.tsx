@@ -51,6 +51,40 @@ export function AdminFoundationOverview({
           </div>
         </Card>
 
+        <PermissionGuard permission="catalogue.read">
+          <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
+            <div>
+              <p className="font-medium text-foreground">Furniture Categories</p>
+              <p className="type-body-sm text-muted-foreground">
+                Organize and manage your furniture catalogue.
+              </p>
+            </div>
+            <Link
+              href="/admin/categories"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open
+            </Link>
+          </Card>
+        </PermissionGuard>
+
+        <PermissionGuard permission="catalogue.read">
+          <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
+            <div>
+              <p className="font-medium text-foreground">Furniture Products</p>
+              <p className="type-body-sm text-muted-foreground">
+                Create, organize, and manage your furniture catalogue.
+              </p>
+            </div>
+            <Link
+              href="/admin/products"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open
+            </Link>
+          </Card>
+        </PermissionGuard>
+
         <PermissionGuard permission="ai.usage.read">
           <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
             <div>
