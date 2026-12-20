@@ -102,6 +102,74 @@ export function AdminFoundationOverview({
           </Card>
         </PermissionGuard>
 
+        <PermissionGuard permission="catalogue.read">
+          <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
+            <div>
+              <p className="font-medium text-foreground">Product Attributes</p>
+              <p className="type-body-sm text-muted-foreground">
+                Configure dynamic specifications and category bindings.
+              </p>
+            </div>
+            <Link
+              href="/admin/attributes"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open
+            </Link>
+          </Card>
+        </PermissionGuard>
+
+        <PermissionGuard permission="catalogue.read">
+          <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
+            <div>
+              <p className="font-medium text-foreground">Retailer Offers</p>
+              <p className="type-body-sm text-muted-foreground">
+                Monitor external pricing, freshness, and availability observations.
+              </p>
+            </div>
+            <Link
+              href="/admin/offers"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open
+            </Link>
+          </Card>
+        </PermissionGuard>
+
+        <PermissionGuard permission="catalogue.read">
+          <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
+            <div>
+              <p className="font-medium text-foreground">Brands</p>
+              <p className="type-body-sm text-muted-foreground">
+                Manage furniture manufacturers and commercial brand records.
+              </p>
+            </div>
+            <Link
+              href="/admin/brands"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open
+            </Link>
+          </Card>
+        </PermissionGuard>
+
+        <PermissionGuard permission="catalogue.read">
+          <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
+            <div>
+              <p className="font-medium text-foreground">Retailers</p>
+              <p className="type-body-sm text-muted-foreground">
+                Manage external merchants and approved destination domains.
+              </p>
+            </div>
+            <Link
+              href="/admin/retailers"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open
+            </Link>
+          </Card>
+        </PermissionGuard>
+
         <PermissionGuard permission="ai.usage.read">
           <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
             <div>
