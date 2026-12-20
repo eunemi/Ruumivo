@@ -85,6 +85,23 @@ export function AdminFoundationOverview({
           </Card>
         </PermissionGuard>
 
+        <PermissionGuard permission="catalogue.read">
+          <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
+            <div>
+              <p className="font-medium text-foreground">Media Library</p>
+              <p className="type-body-sm text-muted-foreground">
+                Inspect authorized product and category catalogue imagery.
+              </p>
+            </div>
+            <Link
+              href="/admin/media"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open
+            </Link>
+          </Card>
+        </PermissionGuard>
+
         <PermissionGuard permission="ai.usage.read">
           <Card padding="md" elevation="sm" className="flex items-center justify-between bg-surface">
             <div>
