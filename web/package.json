@@ -8,11 +8,12 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test tests/security-regression.test.mjs tests/designer.test.mjs tests/comparison.test.mjs tests/variations.test.mjs tests/admin-rbac.test.mjs"
+    "test": "tsc -p tsconfig.test.json && node --test tests/security-regression.test.mjs tests/designer.test.mjs tests/comparison.test.mjs tests/variations.test.mjs tests/admin-rbac.test.mjs tests/categories.test.mjs tests/products.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "motion": "^12.43.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
