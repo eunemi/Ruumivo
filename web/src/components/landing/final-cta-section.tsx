@@ -1,37 +1,59 @@
 import Image from "next/image";
-import { Button, Container, Section } from "@/components/ui";
+import { BlurText, Magnet, ShinyText } from "@/components/react-bits";
+import { Button, Container } from "@/components/ui";
 import { DESIGN_MY_ROOM_CTA } from "@/config/navigation";
 
 /**
- * Closing editorial call-to-action pairing a solid deep olive panel with sunlit photography.
+ * Full-bleed architectural closing poster pairing deep olive panel copy
+ * with sunlit timber-framed living room photography.
  */
 export function FinalCTASection() {
   return (
-    <Section
+    <section
       id="start-designing"
-      spacing="md"
-      background="default"
-      className="scroll-mt-16 border-t border-border lg:scroll-mt-20"
+      className="scroll-mt-16 border-t border-border bg-background lg:scroll-mt-[72px]"
     >
-      <Container>
-        <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-border bg-primary text-primary-foreground shadow-[var(--shadow-subtle)] lg:grid-cols-12">
-          <div className="flex flex-col justify-center space-y-6 p-8 sm:p-12 lg:col-span-6 lg:p-14">
-            <div className="space-y-4">
-              <p className="type-label text-secondary">
-                YOUR SPACE. YOUR POSSIBILITIES.
-              </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="flex flex-col justify-between gap-12 bg-primary px-6 py-16 text-primary-foreground sm:px-10 sm:py-20 lg:col-span-6 lg:py-24 xl:px-16">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-8 bg-accent/80" aria-hidden="true" />
+            <ShinyText
+              text="Your Space. Your Possibilities."
+              color="#efe9df"
+              shineColor="#ffffff"
+              speed={4.4}
+              delay={1.0}
+              shineWidth={30}
+              className="type-index"
+            />
+          </div>
 
-              <h2 className="type-h1 text-primary-foreground">
-                Your Dream Home Starts Here.
-              </h2>
+          <div className="max-w-xl space-y-6">
+            <h2 className="type-editorial-display text-primary-foreground">
+              <BlurText
+                as="span"
+                text="Your Dream Home"
+                trigger="view"
+                animateBy="words"
+                direction="bottom"
+                effect="blur"
+                blur={6}
+                distance={14}
+                delay={65}
+                stepDuration={0.38}
+                className="flex flex-wrap"
+              />
+              <span className="block italic text-secondary">Starts Here.</span>
+            </h2>
 
-              <p className="type-body-lg max-w-lg text-secondary">
-                A fresh perspective is all your space needs. Discover what your
-                home could become.
-              </p>
-            </div>
+            <p className="type-body-lg max-w-md text-secondary/92">
+              A fresh perspective is all your space needs. Discover what your
+              home could become.
+            </p>
+          </div>
 
-            <div className="space-y-3 pt-1">
+          <div className="flex flex-col items-start gap-4 border-t border-primary-foreground/18 pt-8 sm:flex-row sm:items-center sm:justify-between">
+            <Magnet padding={32} magnetStrength={5} maxOffset={6} scale={1.015}>
               <Button
                 variant="secondary"
                 size="lg"
@@ -39,28 +61,36 @@ export function FinalCTASection() {
                 data-cta-status={DESIGN_MY_ROOM_CTA.status}
                 data-planned-route={DESIGN_MY_ROOM_CTA.plannedRoute}
                 title={DESIGN_MY_ROOM_CTA.title}
-                className="border-background bg-background text-foreground hover:bg-secondary active:bg-secondary-hover focus-visible:outline-background"
+                className="rounded-[4px] border-background bg-background text-foreground hover:bg-secondary active:bg-secondary-hover focus-visible:outline-background"
               >
                 {DESIGN_MY_ROOM_CTA.label}
+                <span aria-hidden="true" className="text-primary">
+                  ↗
+                </span>
               </Button>
+            </Magnet>
 
-              <p className="type-body-sm text-secondary">
-                Your room. Your style. Your budget.
-              </p>
-            </div>
-          </div>
-
-          <div className="relative aspect-[4/3] w-full bg-secondary lg:col-span-6 lg:aspect-auto lg:min-h-[460px]">
-            <Image
-              src="/images/cta/dream-home-sunlit.jpg"
-              alt="Sunlit living room featuring tall oak timber-framed windows, sheer linen drapes, natural wood daybed and armchair, handwoven textiles, and indoor olive greenery"
-              fill
-              sizes="(min-width: 1280px) 620px, (min-width: 1024px) 48vw, 100vw"
-              className="object-cover"
-            />
+            <p className="type-caption tracking-[0.04em] text-secondary/88">
+              Your room. Your style. Your budget.
+            </p>
           </div>
         </div>
-      </Container>
-    </Section>
+
+        <div className="relative aspect-[4/3] w-full bg-secondary lg:col-span-6 lg:aspect-auto lg:min-h-[600px]">
+          <Image
+            src="/images/cta/dream-home-sunlit.jpg"
+            alt="Sunlit living room featuring tall oak timber-framed windows, sheer linen drapes, natural wood daybed and armchair, handwoven textiles, and indoor olive greenery"
+            fill
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover"
+          />
+          <Container className="pointer-events-none absolute inset-x-0 bottom-0 pb-6 lg:pb-8">
+            <span className="inline-block rounded-[2px] bg-foreground/78 px-3 py-1.5 font-sans text-[10px] font-semibold tracking-[0.14em] text-background uppercase backdrop-blur-sm">
+              Sunlit Sanctuary · Editorial Concept
+            </span>
+          </Container>
+        </div>
+      </div>
+    </section>
   );
 }
