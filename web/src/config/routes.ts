@@ -41,7 +41,7 @@ export const PROTECTED_ROUTES = [
 /**
  * Protected API route prefixes that return JSON 401/403 instead of HTML login redirects.
  */
-export const PROTECTED_API_ROUTES = ["/api/settings", "/api/designer"] as const;
+export const PROTECTED_API_ROUTES = ["/api/settings", "/api/designer", "/api/admin"] as const;
 
 /**
  * Future protected routes reserved for upcoming milestones (do not link or bypass as ready).
@@ -67,6 +67,9 @@ const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/settings",
   "/designer",
   "/admin",
+  "/admin/categories",
+  "/admin/products",
+  "/admin/products/new",
   "/admin/ai-usage",
   "/admin/access-denied",
 ];
@@ -119,10 +122,14 @@ export function isAuthNoStoreRoute(pathname: string): boolean {
 /**
  * Allowlist of currently implemented internal pathnames valid as redirect destinations after login/verification.
  */
+const ADMIN_PRODUCT_PATH_PATTERN =
+  /^\/admin\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/edit)?$/i;
+
 export function isSupportedPostAuthPath(pathname: string): boolean {
   return (
     SUPPORTED_POST_AUTH_PATHS.includes(pathname) ||
     ROOM_DESIGNER_PATH_PATTERN.test(pathname) ||
-    ROOM_DESIGN_DETAIL_PATH_PATTERN.test(pathname)
+    ROOM_DESIGN_DETAIL_PATH_PATTERN.test(pathname) ||
+    ADMIN_PRODUCT_PATH_PATTERN.test(pathname)
   );
 }
