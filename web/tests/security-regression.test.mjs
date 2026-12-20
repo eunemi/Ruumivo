@@ -80,7 +80,7 @@ test("route classification separates public, guest, lifecycle, protected, and AP
   );
   assert.deepEqual(
     [...PROTECTED_API_ROUTES],
-    ["/api/settings", "/api/designer"],
+    ["/api/settings", "/api/designer", "/api/admin"],
   );
   assert.deepEqual([...GUEST_ONLY_ROUTES], ["/login", "/signup"]);
   assert.ok(AUTH_LIFECYCLE_ROUTES.includes("/reset-password"));
