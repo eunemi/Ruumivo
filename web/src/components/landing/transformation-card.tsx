@@ -1,53 +1,59 @@
-import { Badge, BeforeAfterSlider } from "@/components/ui";
+import { BeforeAfterSlider } from "@/components/ui";
 import type { RoomTransformation } from "@/types/transformation";
 
 export interface TransformationCardProps {
   readonly transformation: RoomTransformation;
+  readonly index?: number;
 }
 
 /**
- * Displays a single room transformation with an independent before/after slider and metadata.
+ * Borderless exhibition plate displaying a room transformation slider with hairline caption block.
  */
 export function TransformationCard({
   transformation,
+  index = 0,
 }: TransformationCardProps) {
+  const plateNumber = String(index + 1).padStart(2, "0");
+
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-subtle)]">
-      <div className="p-3 pb-0 sm:p-4 sm:pb-0">
-        <BeforeAfterSlider
-          beforeSrc={transformation.beforeImageSrc}
-          afterSrc={transformation.afterImageSrc}
-          beforeAlt={transformation.beforeImageAlt}
-          afterAlt={transformation.afterImageAlt}
-          ariaLabel={`${transformation.title} before and after comparison`}
-          className="rounded-xl"
-        />
-      </div>
+    <article className="flex flex-col gap-4">
+      <BeforeAfterSlider
+        beforeSrc={transformation.beforeImageSrc}
+        afterSrc={transformation.afterImageSrc}
+        beforeAlt={transformation.beforeImageAlt}
+        afterAlt={transformation.afterImageAlt}
+        ariaLabel={`${transformation.title} before and after comparison`}
+        className="rounded-[4px]"
+      />
 
-      <div className="flex flex-1 flex-col justify-between gap-4 p-5 sm:p-6">
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="type-label text-primary">
-                {transformation.roomType}
-              </span>
-              <span aria-hidden="true" className="text-border-strong">
-                ·
-              </span>
-              <span className="type-body-sm font-medium text-foreground">
-                {transformation.interiorStyle}
-              </span>
-            </div>
-
-            <Badge variant="neutral">{transformation.previewLabel}</Badge>
+      <div className="space-y-2 border-t border-border pt-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="type-index text-accent">{plateNumber}</span>
+            <span aria-hidden="true" className="h-px w-4 bg-border-strong/50" />
+            <span className="type-index text-primary">
+              {transformation.roomType}
+            </span>
+            <span aria-hidden="true" className="text-border-strong">
+              ·
+            </span>
+            <span className="type-caption font-medium text-foreground">
+              {transformation.interiorStyle}
+            </span>
           </div>
 
-          <h3 className="type-h4 text-foreground">{transformation.title}</h3>
-
-          <p className="type-body-sm text-muted-foreground">
-            {transformation.description}
-          </p>
+          <span className="type-caption text-muted-foreground">
+            {transformation.previewLabel}
+          </span>
         </div>
+
+        <h3 className="font-serif text-2xl leading-snug font-normal tracking-[-0.015em] text-foreground">
+          {transformation.title}
+        </h3>
+
+        <p className="type-body-sm max-w-xl text-muted-foreground">
+          {transformation.description}
+        </p>
       </div>
     </article>
   );
