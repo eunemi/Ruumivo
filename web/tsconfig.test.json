@@ -33,6 +33,15 @@
     "src/types/products.ts",
     "src/lib/admin/product-validation.ts",
     "src/types/media.ts",
-    "src/lib/admin/media-validation.ts"
+    "src/lib/admin/media-validation.ts",
+    "src/types/attributes-offers.ts",
+    "src/lib/admin/attributes-offers-validation.ts",
+    "src/types/brands-retailers.ts",
+    "src/lib/admin/brands-retailers-validation.ts",
+    "src/types/public-catalogue.ts",
+    "src/lib/catalogue/constants.ts",
+    "src/lib/catalogue/query.ts",
+    "src/types/public-search.ts",
+    "src/lib/catalogue/search.ts"
   ]
 }
