@@ -5,9 +5,11 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     admin,
     admin_categories,
+    admin_media,
     admin_products,
     ai_usage,
     auth,
+    catalogue_media,
     designs,
     generations,
     health,
@@ -33,6 +35,8 @@ def create_api_v1_router() -> APIRouter:
     router.include_router(admin.router)
     router.include_router(admin_categories.router)
     router.include_router(admin_products.router)
+    router.include_router(admin_media.router)
+    router.include_router(catalogue_media.router)
     return router
 
 
