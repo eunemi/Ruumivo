@@ -1,0 +1,9 @@
+import type { NextRequest } from "next/server";
+import { forwardToFastApi } from "@/lib/designer/backend-proxy";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  const qs = request.nextUrl.searchParams.toString();
+  return forwardToFastApi({ request, apiPath: `/api/v1/admin/offers${qs ? `?${qs}` : ""}`, method: "GET", mutating: false });
+}
