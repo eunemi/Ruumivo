@@ -1,176 +1,128 @@
-import {
-  BlurText,
-  EditorialReveal,
-  Magnet,
-  ShinyText,
-} from "@/components/react-bits";
-import { BeforeAfterSlider, Button, Container } from "@/components/ui";
+import { HeroComparisonStage } from "@/components/landing/hero-comparison-stage";
+import { BlurText, Magnet, ShinyText } from "@/components/react-bits";
+import { Container } from "@/components/ui";
 import { DESIGN_MY_ROOM_CTA } from "@/config/navigation";
 
-const EDITORIAL_FACTS = [
-  { figure: "06", label: "Curated Interior Styles" },
-  { figure: "04", label: "Room Transformations" },
-  { figure: "03", label: "Private Redesign Steps" },
-] as const;
-
 /**
- * Architectural editorial hero pairing dramatic serif typography (React Bits BlurText + ShinyText),
- * magnetic CTA interaction, and a gallery-plate before/after room slider.
+ * Full-bleed architectural cover hero placing the interactive room transformation
+ * across the viewport with a single semantic editorial masthead anchored along the base.
+ * On narrow mobile viewports, the room plate and masthead stack cleanly to preserve room proportions.
  */
 export function HeroSection() {
   return (
     <section
       id="home"
-      className="relative bg-background pt-6 pb-14 sm:pt-8 sm:pb-20 lg:pt-10 lg:pb-24"
+      className="relative w-full bg-background min-[1720px]:px-10 min-[1720px]:pb-6"
     >
-      <Container>
-        {/* Architectural masthead strip */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 sm:mb-10 lg:mb-12">
-          <div className="flex items-center gap-3">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-            <ShinyText
-              text="The Future of Home Design"
-              color="#465442"
-              shineColor="#222521"
-              speed={4.2}
-              delay={1.4}
-              shineWidth={32}
-              className="type-index"
-            />
-          </div>
-          <p className="type-index hidden text-muted-foreground sm:block">
-            AI Interior Architecture · India &amp; Global
-          </p>
-        </div>
+      <div className="relative mx-auto w-full min-[1720px]:max-w-[1680px]">
+        <HeroComparisonStage
+          beforeSrc="/images/hero-before.jpg"
+          afterSrc="/images/hero-after.jpg"
+          beforeAlt="Ordinary living room before AI redesign with neutral walls, a basic grey sofa, a plain dark coffee table, bare wood flooring, a window on the left, and a door on the right"
+          afterAlt="Same living room redesigned with warm ivory limewash walls, sheer linen curtains, an oatmeal sofa with terracotta and olive pillows, natural oak coffee table, woven jute rug, indoor olive tree, warm floor lamp, and framed wall art"
+          defaultPosition={37}
+        />
 
-        {/* Asymmetric editorial cover */}
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-14">
-          <div className="flex flex-col justify-between gap-8 lg:col-span-5 lg:pt-4">
-            <div className="space-y-6">
-              <h1 className="flex flex-col gap-0.5">
-                <BlurText
-                  as="span"
-                  text="Your Space."
-                  trigger="load"
-                  animateBy="words"
-                  direction="bottom"
-                  effect="blur"
-                  blur={6}
-                  distance={14}
-                  delay={80}
-                  stepDuration={0.38}
-                  className="type-editorial-display text-foreground"
-                />
-                <BlurText
-                  as="span"
-                  text="Reimagined by AI."
-                  trigger="load"
-                  animateBy="words"
-                  direction="bottom"
-                  effect="focus"
-                  blur={5}
-                  distance={12}
-                  delay={100}
-                  stepDuration={0.44}
-                  className="type-editorial-display italic text-primary"
-                />
-              </h1>
+        {/* Single semantic masthead: stacked deep charcoal band on mobile, bottom-scrim overlay on md+ */}
+        <div className="bg-[#1c1f1b] pt-7 pb-9 text-[#f8f6f0] sm:pt-8 sm:pb-10 md:pointer-events-none md:absolute md:inset-x-0 md:bottom-0 md:z-20 md:bg-transparent md:bg-gradient-to-t md:from-[#161815]/88 md:via-[#161815]/48 md:via-58% md:to-transparent md:pt-28 md:pb-8 lg:pt-36 lg:pb-11">
+          <Container size="wide">
+            <div className="flex flex-col gap-6 md:grid md:grid-cols-12 md:items-end md:gap-8 lg:gap-10">
+              <div className="space-y-3 md:col-span-7 lg:col-span-8 lg:space-y-4">
+                <div className="flex items-center gap-3">
+                  <span className="h-px w-7 bg-[#c58b70]" aria-hidden="true" />
+                  <ShinyText
+                    text="Ruumivo · Interior Architecture"
+                    color="#e9e2d6"
+                    shineColor="#ffffff"
+                    speed={4.6}
+                    delay={1.2}
+                    shineWidth={30}
+                    className="font-sans text-[10px] font-semibold tracking-[0.18em] uppercase sm:text-[11px]"
+                  />
+                </div>
 
-              <EditorialReveal delay={0.18} y={14}>
-                <p className="type-body-lg max-w-md text-muted-foreground">
-                  Turn any room into a space you love. Upload a photo, explore
-                  timeless interior styles, and bring your dream home to life
-                  with calm, thoughtful AI design.
+                <h1 className="font-serif text-[clamp(2.6rem,5.9vw,5.75rem)] leading-[0.94] font-normal tracking-[-0.032em] text-[#f8f6f0]">
+                  <BlurText
+                    as="span"
+                    text="Your Space,"
+                    trigger="load"
+                    animateBy="words"
+                    direction="bottom"
+                    effect="blur"
+                    blur={6}
+                    distance={14}
+                    delay={70}
+                    stepDuration={0.36}
+                    className="flex flex-wrap"
+                  />
+                  <BlurText
+                    as="span"
+                    text="Reimagined."
+                    trigger="load"
+                    animateBy="words"
+                    direction="bottom"
+                    effect="focus"
+                    blur={5}
+                    distance={12}
+                    delay={110}
+                    stepDuration={0.44}
+                    className="flex flex-wrap italic"
+                  />
+                </h1>
+
+                <p className="max-w-lg font-sans text-sm leading-relaxed text-[#efe9df]/90 sm:text-[15px] lg:text-base">
+                  Upload a room photo. Explore timeless aesthetics. Keep what
+                  matters.
                 </p>
-              </EditorialReveal>
-            </div>
+              </div>
 
-            <EditorialReveal delay={0.28} y={12} className="space-y-7">
-              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-                <Magnet
-                  padding={36}
-                  magnetStrength={5}
-                  maxOffset={7}
-                  scale={1.015}
-                >
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    aria-disabled="true"
-                    data-cta-status={DESIGN_MY_ROOM_CTA.status}
-                    data-planned-route={DESIGN_MY_ROOM_CTA.plannedRoute}
-                    title={DESIGN_MY_ROOM_CTA.title}
-                    className="min-h-13 rounded-[4px] px-7 text-[15px] tracking-[0.015em]"
+              <div className="flex flex-col items-start gap-3.5 pt-1 sm:flex-row sm:items-center sm:gap-6 md:pointer-events-auto md:col-span-5 md:flex-col md:items-end md:gap-3.5 md:pt-0 md:pb-1 lg:col-span-4 lg:gap-4">
+                <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-5 md:flex-wrap md:justify-end md:gap-4 lg:gap-5">
+                  <Magnet
+                    padding={28}
+                    magnetStrength={5}
+                    maxOffset={6}
+                    scale={1.015}
+                    wrapperClassName="w-full sm:w-auto"
+                    innerClassName="w-full sm:w-auto"
                   >
-                    {DESIGN_MY_ROOM_CTA.label}
-                    <span aria-hidden="true" className="text-accent">
-                      ↗
+                    <button
+                      type="button"
+                      aria-disabled="true"
+                      data-cta-status={DESIGN_MY_ROOM_CTA.status}
+                      data-planned-route={DESIGN_MY_ROOM_CTA.plannedRoute}
+                      title={DESIGN_MY_ROOM_CTA.title}
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[3px] border border-[#f8f6f0] bg-[#f8f6f0] px-6 font-sans text-[14px] font-medium tracking-[0.015em] text-[#1c1f1b] transition-colors duration-150 hover:border-[#efe9df] hover:bg-[#efe9df] active:translate-y-px active:bg-[#e5ddd0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f8f6f0] sm:w-auto lg:min-h-[50px] lg:px-7"
+                    >
+                      {DESIGN_MY_ROOM_CTA.label}
+                      <span aria-hidden="true" className="text-primary">
+                        ↗
+                      </span>
+                    </button>
+                  </Magnet>
+
+                  <a
+                    href="#explore-styles"
+                    className="group inline-flex min-h-10 items-center gap-2 border-b border-[#f8f6f0]/50 pb-0.5 font-sans text-sm font-medium tracking-[0.015em] text-[#f8f6f0] transition-colors duration-200 hover:border-[#f8f6f0] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f8f6f0]"
+                  >
+                    <span>Explore Styles</span>
+                    <span
+                      aria-hidden="true"
+                      className="transition-transform duration-200 group-hover:translate-y-0.5"
+                    >
+                      ↓
                     </span>
-                  </Button>
-                </Magnet>
+                  </a>
+                </div>
 
-                <a
-                  href="#explore-styles"
-                  className="group inline-flex min-h-11 items-center gap-2 border-b border-foreground/30 pb-1 font-sans text-sm font-medium tracking-[0.01em] text-foreground transition-colors duration-200 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                >
-                  <span>Explore Designs</span>
-                  <span
-                    aria-hidden="true"
-                    className="transition-transform duration-200 group-hover:translate-x-1"
-                  >
-                    →
-                  </span>
-                </a>
-              </div>
-
-              {/* Architectural hairline index facts (honest showcase counts) */}
-              <div className="grid grid-cols-3 gap-4 border-t border-border pt-6">
-                {EDITORIAL_FACTS.map((fact) => (
-                  <div key={fact.label} className="space-y-1.5">
-                    <p className="font-serif text-2xl leading-none font-normal text-foreground tabular-nums sm:text-3xl">
-                      {fact.figure}
-                    </p>
-                    <p className="type-caption leading-snug text-muted-foreground">
-                      {fact.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </EditorialReveal>
-          </div>
-
-          {/* Right gallery-plate before/after showcase */}
-          <EditorialReveal delay={0.12} y={18} className="lg:col-span-7">
-            <figure className="space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-1">
-                <span className="type-index text-muted-foreground">
-                  Plate 01 — Living Room
-                </span>
-                <span className="type-index text-primary">
-                  Drag to Compare
-                </span>
-              </div>
-
-              <BeforeAfterSlider
-                beforeSrc="/images/hero-before.jpg"
-                afterSrc="/images/hero-after.jpg"
-                beforeAlt="Ordinary living room before AI redesign with neutral walls, a basic grey sofa, a plain dark coffee table, bare wood flooring, a window on the left, and a door on the right"
-                afterAlt="Same living room redesigned with warm ivory limewash walls, sheer linen curtains, an oatmeal sofa with terracotta and olive pillows, natural oak coffee table, woven jute rug, indoor olive tree, warm floor lamp, and framed wall art"
-                priority
-              />
-
-              <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pt-1 pb-3">
-                <span className="type-caption text-muted-foreground">
-                  Warm limewash, linen drapery, natural oak &amp; woven jute.
-                </span>
-                <span className="type-caption font-medium text-foreground">
+                <p className="font-sans text-[11px] tracking-[0.04em] text-[#efe9df]/78">
                   Your room. Your style. Your budget.
-                </span>
-              </figcaption>
-            </figure>
-          </EditorialReveal>
+                </p>
+              </div>
+            </div>
+          </Container>
         </div>
-      </Container>
+      </div>
     </section>
   );
 }
