@@ -27,7 +27,7 @@ function clampPercentage(value: number): number {
 }
 
 /**
- * Interactive before-and-after image comparison slider with pointer, touch, and keyboard support.
+ * Interactive architectural before-and-after plate slider with pointer, touch, and keyboard support.
  */
 export function BeforeAfterSlider({
   beforeSrc,
@@ -123,7 +123,7 @@ export function BeforeAfterSlider({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       className={cn(
-        "relative aspect-[4/3] w-full touch-none select-none overflow-hidden rounded-2xl border border-border bg-secondary shadow-[var(--shadow-subtle)]",
+        "group relative aspect-[4/3] w-full touch-none select-none overflow-hidden rounded-[6px] border border-border bg-secondary",
         isDragging ? "cursor-grabbing" : "cursor-ew-resize",
         className,
       )}
@@ -134,7 +134,7 @@ export function BeforeAfterSlider({
         alt={afterAlt}
         fill
         priority={priority}
-        sizes="(min-width: 1280px) 672px, (min-width: 1024px) 52vw, 100vw"
+        sizes="(min-width: 1280px) 740px, (min-width: 1024px) 56vw, 100vw"
         draggable={false}
         className="pointer-events-none object-cover"
       />
@@ -149,28 +149,36 @@ export function BeforeAfterSlider({
           alt={beforeAlt}
           fill
           priority={priority}
-          sizes="(min-width: 1280px) 672px, (min-width: 1024px) 52vw, 100vw"
+          sizes="(min-width: 1280px) 740px, (min-width: 1024px) 56vw, 100vw"
           draggable={false}
           className="object-cover"
         />
       </div>
 
-      {/* Clear Before / After Labels */}
-      <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full border border-border bg-surface px-3 py-1 font-sans text-xs font-semibold tracking-[0.04em] text-foreground uppercase shadow-[var(--shadow-subtle)] sm:top-4 sm:left-4">
+      {/* Subtle architectural vignette along bottom edge for caption legibility */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-foreground/45 via-foreground/15 to-transparent"
+      />
+
+      {/* Museum-plate corner captions */}
+      <span className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-[3px] bg-foreground/78 px-2.5 py-1 font-sans text-[10px] font-semibold tracking-[0.14em] text-background uppercase backdrop-blur-sm sm:bottom-4 sm:left-4">
+        <span className="h-1.5 w-1.5 rounded-full bg-background/70" aria-hidden="true" />
         {beforeLabel}
       </span>
-      <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full border border-primary bg-primary px-3 py-1 font-sans text-xs font-semibold tracking-[0.04em] text-primary-foreground uppercase shadow-[var(--shadow-subtle)] sm:top-4 sm:right-4">
+      <span className="pointer-events-none absolute right-3 bottom-3 z-10 inline-flex items-center gap-1.5 rounded-[3px] bg-primary/92 px-2.5 py-1 font-sans text-[10px] font-semibold tracking-[0.14em] text-primary-foreground uppercase backdrop-blur-sm sm:right-4 sm:bottom-4">
+        <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
         {afterLabel}
       </span>
 
-      {/* Divider line */}
+      {/* Razor-thin architectural divider line */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 bg-surface shadow-[var(--shadow-subtle)]"
+        className="pointer-events-none absolute inset-y-0 z-10 w-px -translate-x-1/2 bg-background/95 shadow-[0_0_0_1px_rgba(34,37,33,0.18)]"
         style={{ left: `${position}%` }}
       />
 
-      {/* Keyboard-accessible circular drag handle */}
+      {/* Tactile circular brass/ivory drag handle */}
       <div
         role="slider"
         tabIndex={0}
@@ -182,13 +190,13 @@ export function BeforeAfterSlider({
         onKeyDown={handleSliderKeyDown}
         style={{ left: `${position}%` }}
         className={cn(
-          "absolute top-1/2 z-20 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border-strong bg-surface text-foreground shadow-[var(--shadow-elevated)] transition-transform duration-150",
-          "hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "absolute top-1/2 z-20 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-foreground/20 bg-background/95 text-foreground shadow-[0_8px_28px_-6px_rgba(34,37,33,0.32)] backdrop-blur-md transition-transform duration-200",
+          "group-hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <svg
-          width="20"
-          height="20"
+          width="18"
+          height="18"
           viewBox="0 0 20 20"
           fill="none"
           aria-hidden="true"
@@ -196,7 +204,7 @@ export function BeforeAfterSlider({
           <path
             d="M7.5 6L4 10L7.5 14M12.5 6L16 10L12.5 14"
             stroke="currentColor"
-            strokeWidth="1.75"
+            strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
