@@ -112,18 +112,14 @@ export function Navbar({ user = null }: NavbarProps) {
           : "border-b border-border/60 bg-background/85 backdrop-blur-sm",
       )}
     >
-      <Container>
+      <Container size="wide">
         <div className="flex h-16 items-center justify-between gap-4 lg:h-[72px]">
           <Link
             href="/"
             aria-label="Ruumivo home"
-            className="inline-flex shrink-0 items-center gap-2 rounded-sm py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="inline-flex shrink-0 items-center rounded-sm py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             <RuumivoWordmark size="md" />
-            <span
-              aria-hidden="true"
-              className="hidden h-1.5 w-1.5 rounded-full bg-accent sm:inline-block"
-            />
           </Link>
 
           <nav
