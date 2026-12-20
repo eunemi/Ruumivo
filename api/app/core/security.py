@@ -167,7 +167,30 @@ def _validate_verified_claims(payload: dict[str, Any]) -> AuthenticatedUser:
                 message="Access token contains an invalid session identifier.",
             ) from exc
 
-    return AuthenticatedUser(user_id=user_id, role=role, session_id=session_id)
+    raw_aal = payload.get("aal")
+    aal = raw_aal.strip() if isinstance(raw_aal, str) and raw_aal.strip() in {"aal1", "aal2"} else None
+
+    email_verified: bool | None = None
+    if isinstance(payload.get("email_verified"), bool):
+        email_verified = payload["email_verified"]
+    elif payload.get("email_confirmed_at"):
+        email_verified = True
+
+    authenticated_at: int | None = None
+    for ts_claim in ("auth_time", "iat"):
+        raw_ts = payload.get(ts_claim)
+        if isinstance(raw_ts, int) and not isinstance(raw_ts, bool) and raw_ts > 0:
+            authenticated_at = raw_ts
+            break
+
+    return AuthenticatedUser(
+        user_id=user_id,
+        role=role,
+        session_id=session_id,
+        email_verified=email_verified,
+        aal=aal,
+        authenticated_at=authenticated_at,
+    )
 
 
 def _map_jwt_decode_error(exc: PyJWTError) -> AuthenticationError:
@@ -436,6 +459,7 @@ class SupabaseJwtVerifier:
             "sub": str(verified_user.id),
             "role": getattr(verified_user, "role", None) or prefiltered.get("role"),
             "is_anonymous": bool(getattr(verified_user, "is_anonymous", False)),
+            "email_confirmed_at": getattr(verified_user, "email_confirmed_at", None),
         }
 
     async def verify_access_token(self, token: str) -> AuthenticatedUser:
