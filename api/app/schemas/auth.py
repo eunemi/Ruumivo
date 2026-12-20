@@ -16,6 +16,18 @@ class AuthenticatedUser(BaseModel):
         default=None,
         description="Verified Supabase Auth session UUID (`session_id` claim) if present.",
     )
+    email_verified: bool | None = Field(
+        default=None,
+        description="Verified email confirmation status derived strictly from trusted Auth claims.",
+    )
+    aal: str | None = Field(
+        default=None,
+        description="Supabase Authentication Assurance Level (`aal1`/`aal2`) when present.",
+    )
+    authenticated_at: int | None = Field(
+        default=None,
+        description="Unix timestamp from verified `auth_time` or `iat` claim for step-up checks.",
+    )
 
 
 class AuthMeResponse(BaseModel):
