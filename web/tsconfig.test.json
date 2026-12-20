@@ -31,6 +31,8 @@
     "src/types/categories.ts",
     "src/lib/admin/category-validation.ts",
     "src/types/products.ts",
-    "src/lib/admin/product-validation.ts"
+    "src/lib/admin/product-validation.ts",
+    "src/types/media.ts",
+    "src/lib/admin/media-validation.ts"
   ]
 }
