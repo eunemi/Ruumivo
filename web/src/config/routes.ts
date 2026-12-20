@@ -70,6 +70,7 @@ const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/admin/categories",
   "/admin/products",
   "/admin/products/new",
+  "/admin/media",
   "/admin/ai-usage",
   "/admin/access-denied",
 ];
