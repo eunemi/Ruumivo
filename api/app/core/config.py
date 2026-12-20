@@ -422,6 +422,12 @@ class Settings(BaseSettings):
     ai_rate_limit_submit_per_min: int = Field(default=10, ge=1, le=300)
     ai_rate_limit_poll_per_min: int = Field(default=60, ge=1, le=600)
     ai_admin_endpoints_enabled: bool = Field(default=False)
+    # PART 13.2 Admin Authentication & RBAC (fail-closed defaults)
+    admin_rbac_enabled: bool = Field(default=False)
+    admin_role_mutations_enabled: bool = Field(default=False)
+    admin_require_mfa_for_sensitive_ops: bool = Field(default=True)
+    admin_require_verified_email: bool = Field(default=True)
+    admin_recent_auth_max_age_seconds: int = Field(default=900, ge=60, le=3600)
 
     @field_validator("app_name", mode="before")
     @classmethod
@@ -936,6 +942,10 @@ class Settings(BaseSettings):
             ),
             "ai_credits_enabled": self.ai_credits_enabled,
             "ai_admin_endpoints_enabled": self.ai_admin_endpoints_enabled,
+            "admin_rbac_enabled": self.admin_rbac_enabled,
+            "admin_role_mutations_enabled": self.admin_role_mutations_enabled,
+            "admin_require_mfa_for_sensitive_ops": self.admin_require_mfa_for_sensitive_ops,
+            "admin_require_verified_email": self.admin_require_verified_email,
         }
 
 
