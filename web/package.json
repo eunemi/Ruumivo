@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test tests/security-regression.test.mjs tests/designer.test.mjs tests/comparison.test.mjs tests/variations.test.mjs"
+    "test": "tsc -p tsconfig.test.json && node --test tests/security-regression.test.mjs tests/designer.test.mjs tests/comparison.test.mjs tests/variations.test.mjs tests/admin-rbac.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
