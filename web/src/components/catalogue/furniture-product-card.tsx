@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CatalogueSignedImage } from "@/components/catalogue/catalogue-image";
 import { Badge, Button } from "@/components/ui";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import {
   formatLastChecked,
   formatObservedPrice,
@@ -15,15 +16,23 @@ import type { PublicProductCard } from "@/types/public-catalogue";
 export interface FurnitureProductCardProps {
   readonly product: PublicProductCard;
   readonly onPreview: (product: PublicProductCard, triggerEl: HTMLButtonElement | null) => void;
+  readonly wishlistDefaultId?: string | null;
+  readonly wishlistSaved?: boolean;
+  readonly wishlistFavoriteItemId?: string | null;
+  readonly onWishlistChange?: (productId: string, variantId: string | null, saved: boolean, itemId: string | null) => void;
 }
 
 /**
  * Reusable public furniture card displaying strictly verified public-safe data.
- * Zero fake ratings, reviews, stock quantities, discounts, or non-functional wishlists.
+ * Integrates server-confirmed Favorites toggling via `WishlistButton` (zero fake states).
  */
 export function FurnitureProductCard({
   product,
   onPreview,
+  wishlistDefaultId = null,
+  wishlistSaved = false,
+  wishlistFavoriteItemId = null,
+  onWishlistChange,
 }: FurnitureProductCardProps) {
   const priceSummary = product.price_summary ?? null;
   const priceText = priceSummary
@@ -75,6 +84,20 @@ export function FurnitureProductCard({
               {primaryOffer.discount_percentage}% off verified
             </Badge>
           ) : null}
+        </div>
+        <div className="absolute top-3 right-3">
+          <WishlistButton
+            productId={product.id}
+            productName={product.name}
+            variantId={product.default_variant?.id ?? null}
+            preferredRetailerOfferId={primaryOffer?.id ?? null}
+            defaultWishlistId={wishlistDefaultId}
+            initialSaved={wishlistSaved}
+            initialFavoriteItemId={wishlistFavoriteItemId}
+            onSavedChange={(saved, itemId) =>
+              onWishlistChange?.(product.id, product.default_variant?.id ?? null, saved, itemId)
+            }
+          />
         </div>
       </div>
 
