@@ -44,6 +44,11 @@ class ModelCapabilitySpec(BaseModel):
     supports_object_removal: bool = False
     supports_inpainting: bool = False
     supports_aspect_ratio_preservation: bool = False
+    supports_localized_appearance_edit: bool = False
+    supports_color_conditioning: bool = False
+    supports_material_reference_conditioning: bool = False
+    supports_texture_editing: bool = False
+    supports_finish_editing: bool = False
     supports_multiple_outputs: bool = False
     max_outputs_per_request: int = Field(default=1, ge=1, le=3)
     supported_input_formats: tuple[str, ...] = ("image/jpeg", "image/png", "image/webp")
@@ -165,6 +170,11 @@ def create_default_capability_registry() -> CapabilityRegistry:
                 supports_object_removal=True,
                 supports_inpainting=True,
                 supports_aspect_ratio_preservation=True,
+                supports_localized_appearance_edit=True,
+                supports_color_conditioning=True,
+                supports_material_reference_conditioning=True,
+                supports_texture_editing=True,
+                supports_finish_editing=True,
                 supports_multiple_outputs=True,
                 max_outputs_per_request=3,
                 supported_aspect_ratios=("4:3", "3:2", "1:1", "16:9", "3:4"),
