@@ -1,8 +1,9 @@
-"""Authenticated FastAPI endpoints for Room Customization sessions, revisions & edits (PART 14.1–14.4).
+"""Authenticated FastAPI endpoints for Room Customization sessions, revisions & edits (PART 14.1–14.5).
 
 Session/revision management and estimates NEVER trigger paid AI calls. Mutating edit
-endpoints (`replace_furniture`, `add_furniture`, `remove_furniture`) remain fail-closed
-by default pending approved editing providers, verified AI processing rights, and live DB wiring.
+endpoints (`replace_furniture`, `add_furniture`, `remove_furniture`, `change_color`,
+`change_material`, `change_texture`, `change_finish`) remain fail-closed by default
+pending approved editing providers, verified AI processing rights, and live DB wiring.
 """
 
 from __future__ import annotations
@@ -22,6 +23,15 @@ from app.ai.customization.contracts import (
     FurnitureSelectionValidationResponse,
     SelectCurrentRevisionRequest,
 )
+from app.ai.customization.appearance import (
+    AppearanceEditEstimateResponse,
+    ColorAppearanceEditRequest,
+    FinishAppearanceEditRequest,
+    FurnitureAppearanceEditRequest,
+    FurnitureAppearanceEditResponse,
+    MaterialAppearanceEditRequest,
+    TextureAppearanceEditRequest,
+)
 from app.ai.customization.edits import (
     FurnitureAdditionRequest,
     FurnitureEditEstimateResponse,
@@ -34,11 +44,31 @@ from app.ai.customization.replacement import (
     FurnitureReplacementRequest,
 )
 
-EditEstimateRequestUnion = (
-    FurnitureAdditionRequest | FurnitureRemovalRequest | FurnitureReplacementRequest
+AppearanceRequestTypes = (
+    ColorAppearanceEditRequest,
+    MaterialAppearanceEditRequest,
+    TextureAppearanceEditRequest,
+    FinishAppearanceEditRequest,
 )
-EditEstimateResponseUnion = FurnitureEditEstimateResponse | FurnitureReplacementEstimateResponse
-EditResponseUnion = FurnitureEditResponse | FurnitureReplacementEditResponse
+EditEstimateRequestUnion = (
+    ColorAppearanceEditRequest
+    | MaterialAppearanceEditRequest
+    | TextureAppearanceEditRequest
+    | FinishAppearanceEditRequest
+    | FurnitureAdditionRequest
+    | FurnitureRemovalRequest
+    | FurnitureReplacementRequest
+)
+EditEstimateResponseUnion = (
+    AppearanceEditEstimateResponse
+    | FurnitureEditEstimateResponse
+    | FurnitureReplacementEstimateResponse
+)
+EditResponseUnion = (
+    FurnitureAppearanceEditResponse
+    | FurnitureEditResponse
+    | FurnitureReplacementEditResponse
+)
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorResponse
 from app.dependencies.auth import get_current_user
@@ -142,6 +172,32 @@ class FurnitureEditBackend(Protocol):
     ) -> FurnitureEditResponse: ...
 
 
+class FurnitureAppearanceBackend(Protocol):
+    async def estimate_appearance(
+        self,
+        *,
+        user_id: UUID,
+        session_id: UUID,
+        payload: FurnitureAppearanceEditRequest,
+    ) -> AppearanceEditEstimateResponse: ...
+    async def submit_appearance(
+        self,
+        *,
+        user_id: UUID,
+        session_id: UUID,
+        payload: FurnitureAppearanceEditRequest,
+    ) -> FurnitureAppearanceEditResponse: ...
+    async def list_edits(
+        self, *, user_id: UUID, session_id: UUID
+    ) -> list[FurnitureAppearanceEditResponse]: ...
+    async def get_edit(
+        self, *, user_id: UUID, session_id: UUID, edit_id: UUID
+    ) -> FurnitureAppearanceEditResponse: ...
+    async def cancel_edit(
+        self, *, user_id: UUID, session_id: UUID, edit_id: UUID
+    ) -> FurnitureAppearanceEditResponse: ...
+
+
 def _require_edit_enabled(request: Request, operation_type: str) -> None:
     settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
     if settings.ai_generation_emergency_disable:
@@ -162,18 +218,37 @@ def _require_edit_enabled(request: Request, operation_type: str) -> None:
         "replace_furniture": settings.ai_furniture_replacement_enabled,
         "add_furniture": settings.ai_furniture_addition_enabled,
         "remove_furniture": settings.ai_furniture_removal_enabled,
+        "change_color": settings.ai_furniture_color_enabled,
+        "change_material": settings.ai_furniture_material_enabled,
+        "change_texture": settings.ai_furniture_texture_enabled,
+        "change_finish": settings.ai_furniture_finish_enabled,
     }
     if not flag_map.get(operation_type, False):
+        code_map = {
+            "replace_furniture": "AI_FURNITURE_REPLACEMENT_DISABLED",
+            "change_color": "AI_APPEARANCE_EDIT_DISABLED",
+            "change_material": "AI_APPEARANCE_EDIT_DISABLED",
+            "change_texture": "AI_APPEARANCE_EDIT_DISABLED",
+            "change_finish": "AI_APPEARANCE_EDIT_DISABLED",
+        }
         raise AppError(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            code=(
-                "AI_FURNITURE_REPLACEMENT_DISABLED"
-                if operation_type == "replace_furniture"
-                else "AI_FURNITURE_EDIT_DISABLED"
-            ),
+            code=code_map.get(operation_type, "AI_FURNITURE_EDIT_DISABLED"),
             message=f"AI {operation_type.replace('_', ' ')} is disabled pending approved provider verification.",
             headers={"Cache-Control": "private, no-store"},
         )
+
+
+async def get_appearance_backend(request: Request) -> FurnitureAppearanceBackend:
+    injected = getattr(request.app.state, "furniture_appearance_backend", None)
+    if injected is not None:
+        return injected
+    raise AppError(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        code="APPEARANCE_EDIT_UNAVAILABLE",
+        message="Furniture appearance customization backend is disabled pending approved editing provider and live DB wiring.",
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 def _require_replacement_enabled(request: Request) -> None:
@@ -394,6 +469,11 @@ async def estimate_furniture_replacement(
         return await repl_backend.estimate_replacement(
             user_id=user.user_id, session_id=session_id, payload=payload
         )
+    if isinstance(payload, AppearanceRequestTypes):
+        app_backend = await get_appearance_backend(request)
+        return await app_backend.estimate_appearance(
+            user_id=user.user_id, session_id=session_id, payload=payload
+        )
     edit_backend = await get_furniture_edit_backend(request)
     return await edit_backend.estimate_edit(
         user_id=user.user_id, session_id=session_id, payload=payload
@@ -440,10 +520,35 @@ async def submit_furniture_replacement(
         return await repl_backend.submit_replacement(
             user_id=user.user_id, session_id=session_id, payload=payload
         )
+    if isinstance(payload, AppearanceRequestTypes):
+        app_backend = await get_appearance_backend(request)
+        return await app_backend.submit_appearance(
+            user_id=user.user_id, session_id=session_id, payload=payload
+        )
     edit_backend = await get_furniture_edit_backend(request)
     return await edit_backend.submit_edit(
         user_id=user.user_id, session_id=session_id, payload=payload
     )
+
+
+def _configured_edit_backends(request: Request) -> list[Any]:
+    out: list[Any] = []
+    for attr in (
+        "furniture_replacement_backend",
+        "furniture_edit_backend",
+        "furniture_appearance_backend",
+    ):
+        b = getattr(request.app.state, attr, None)
+        if b is not None:
+            out.append(b)
+    if not out:
+        raise AppError(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="FURNITURE_EDIT_UNAVAILABLE",
+            message="Furniture edit backends are unavailable pending live DB wiring.",
+            headers={"Cache-Control": "private, no-store"},
+        )
+    return out
 
 
 @router.get(
@@ -458,24 +563,9 @@ async def list_customization_edits(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
 ) -> list[EditResponseUnion]:
     _no_store(response)
-    repl_backend: FurnitureReplacementBackend | None = getattr(
-        request.app.state, "furniture_replacement_backend", None
-    )
-    edit_backend: FurnitureEditBackend | None = getattr(
-        request.app.state, "furniture_edit_backend", None
-    )
-    if repl_backend is None and edit_backend is None:
-        raise AppError(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            code="FURNITURE_EDIT_UNAVAILABLE",
-            message="Furniture edit backends are unavailable pending live DB wiring.",
-            headers={"Cache-Control": "private, no-store"},
-        )
     combined: list[EditResponseUnion] = []
-    if repl_backend is not None:
-        combined.extend(await repl_backend.list_edits(user_id=user.user_id, session_id=session_id))
-    if edit_backend is not None:
-        combined.extend(await edit_backend.list_edits(user_id=user.user_id, session_id=session_id))
+    for b in _configured_edit_backends(request):
+        combined.extend(await b.list_edits(user_id=user.user_id, session_id=session_id))
     combined.sort(key=lambda item: item.created_at, reverse=True)
     return combined
 
@@ -493,31 +583,17 @@ async def get_customization_edit(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
 ) -> EditResponseUnion:
     _no_store(response)
-    repl_backend: FurnitureReplacementBackend | None = getattr(
-        request.app.state, "furniture_replacement_backend", None
-    )
-    edit_backend: FurnitureEditBackend | None = getattr(
-        request.app.state, "furniture_edit_backend", None
-    )
-    if repl_backend is None and edit_backend is None:
-        raise AppError(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            code="FURNITURE_EDIT_UNAVAILABLE",
-            message="Furniture edit backends are unavailable pending live DB wiring.",
-            headers={"Cache-Control": "private, no-store"},
-        )
-    if repl_backend is not None:
+    backends = _configured_edit_backends(request)
+    last_exc: AppError | None = None
+    for b in backends:
         try:
-            return await repl_backend.get_edit(
-                user_id=user.user_id, session_id=session_id, edit_id=edit_id
-            )
+            return await b.get_edit(user_id=user.user_id, session_id=session_id, edit_id=edit_id)
         except AppError as exc:
-            if exc.status_code != status.HTTP_404_NOT_FOUND or edit_backend is None:
+            if exc.status_code != status.HTTP_404_NOT_FOUND:
                 raise
-    assert edit_backend is not None
-    return await edit_backend.get_edit(
-        user_id=user.user_id, session_id=session_id, edit_id=edit_id
-    )
+            last_exc = exc
+    assert last_exc is not None
+    raise last_exc
 
 
 @router.post(
@@ -533,28 +609,14 @@ async def cancel_customization_edit(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
 ) -> EditResponseUnion:
     _no_store(response)
-    repl_backend: FurnitureReplacementBackend | None = getattr(
-        request.app.state, "furniture_replacement_backend", None
-    )
-    edit_backend: FurnitureEditBackend | None = getattr(
-        request.app.state, "furniture_edit_backend", None
-    )
-    if repl_backend is None and edit_backend is None:
-        raise AppError(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            code="FURNITURE_EDIT_UNAVAILABLE",
-            message="Furniture edit backends are unavailable pending live DB wiring.",
-            headers={"Cache-Control": "private, no-store"},
-        )
-    if repl_backend is not None:
+    backends = _configured_edit_backends(request)
+    last_exc: AppError | None = None
+    for b in backends:
         try:
-            return await repl_backend.cancel_edit(
-                user_id=user.user_id, session_id=session_id, edit_id=edit_id
-            )
+            return await b.cancel_edit(user_id=user.user_id, session_id=session_id, edit_id=edit_id)
         except AppError as exc:
-            if exc.status_code != status.HTTP_404_NOT_FOUND or edit_backend is None:
+            if exc.status_code != status.HTTP_404_NOT_FOUND:
                 raise
-    assert edit_backend is not None
-    return await edit_backend.cancel_edit(
-        user_id=user.user_id, session_id=session_id, edit_id=edit_id
-    )
+            last_exc = exc
+    assert last_exc is not None
+    raise last_exc
