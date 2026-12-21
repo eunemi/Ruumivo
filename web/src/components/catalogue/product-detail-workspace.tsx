@@ -6,6 +6,8 @@ import { useMemo, useState } from "react";
 import { CatalogueGridClient } from "@/components/catalogue/catalogue-grid-client";
 import { CatalogueSignedImage } from "@/components/catalogue/catalogue-image";
 import { ProductImageGallery } from "@/components/catalogue/product-image-gallery";
+import { RetailerPriceComparisonPanel } from "@/components/retailer-comparison/retailer-price-comparison-panel";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { Badge, Container, Section } from "@/components/ui";
 import {
   formatDimensionsMm,
@@ -153,7 +155,15 @@ export function ProductDetailWorkspace({
                   ) : null}
                 </div>
 
-                <h1 className="type-h1 text-foreground">{product.name}</h1>
+                <div className="flex items-start justify-between gap-3">
+                  <h1 className="type-h1 text-foreground">{product.name}</h1>
+                  <WishlistButton
+                    productId={product.id}
+                    productName={product.name}
+                    variantId={activeVariant?.id ?? null}
+                    size="md"
+                  />
+                </div>
 
                 {product.short_description ? (
                   <p className="type-body-lg text-muted-foreground">
@@ -405,6 +415,15 @@ export function ProductDetailWorkspace({
               ))}
             </div>
           )}
+
+          {activeVariant ? (
+            <RetailerPriceComparisonPanel
+              key={`${product.slug}:${activeVariant.id}:${offerGroups[0]?.currency ?? "INR"}`}
+              slug={product.slug}
+              variantId={activeVariant.id}
+              currency={offerGroups[0]?.currency ?? "INR"}
+            />
+          ) : null}
         </Container>
       </Section>
 
