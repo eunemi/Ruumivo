@@ -8,6 +8,8 @@ import { FurnitureProductCard } from "@/components/catalogue/furniture-product-c
 import { FurnitureSearchBar } from "@/components/catalogue/furniture-search-bar";
 import { ProductPreviewDialog } from "@/components/catalogue/product-preview-dialog";
 import { SearchFiltersPanel } from "@/components/catalogue/search-filters-panel";
+import { useWishlistMembership } from "@/components/wishlist/use-wishlist-membership";
+import { buildWishlistMembershipKey } from "@/types/wishlist";
 import { Badge, Button, buttonVariants } from "@/components/ui";
 import {
   buildSearchUrlParams,
@@ -32,6 +34,12 @@ export function SearchResultsView({ query, result }: SearchResultsViewProps) {
   const [previewProduct, setPreviewProduct] = useState<PublicProductCard | null>(null);
   const mobileFilterBtnRef = useRef<HTMLButtonElement>(null);
   const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const wishlist = useWishlistMembership(
+    result.items.map((entry) => ({
+      productId: entry.product.id,
+      variantId: entry.product.default_variant?.id ?? null,
+    })),
+  );
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -169,22 +177,37 @@ export function SearchResultsView({ query, result }: SearchResultsViewProps) {
             />
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {result.items.map((entry) => (
-                <div key={entry.product.id} className="flex flex-col gap-1.5">
-                  <FurnitureProductCard
-                    product={entry.product}
-                    onPreview={(p, el) => {
-                      previewTriggerRef.current = el;
-                      setPreviewProduct(p);
-                    }}
-                  />
-                  {entry.matched_variant_name ? (
-                    <p className="type-caption px-1 text-muted-foreground">
-                      Matching variant: {entry.matched_variant_name}
-                    </p>
-                  ) : null}
-                </div>
-              ))}
+              {result.items.map((entry) => {
+                const membership =
+                  wishlist.byKey[
+                    buildWishlistMembershipKey(
+                      entry.product.id,
+                      entry.product.default_variant?.id ?? null,
+                    )
+                  ];
+                return (
+                  <div key={entry.product.id} className="flex flex-col gap-1.5">
+                    <FurnitureProductCard
+                      product={entry.product}
+                      onPreview={(p, el) => {
+                        previewTriggerRef.current = el;
+                        setPreviewProduct(p);
+                      }}
+                      wishlistDefaultId={wishlist.defaultWishlistId}
+                      wishlistSaved={membership?.is_in_favorites ?? false}
+                      wishlistFavoriteItemId={membership?.favorite_item_id ?? null}
+                      onWishlistChange={(pid, vid, saved, itemId) =>
+                        wishlist.setOptimisticSaved(pid, vid, saved, itemId)
+                      }
+                    />
+                    {entry.matched_variant_name ? (
+                      <p className="type-caption px-1 text-muted-foreground">
+                        Matching variant: {entry.matched_variant_name}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           )}
 
