@@ -1,0 +1,1 @@
+"""Room Customization Architecture & Database Foundation subsystem (PART 14.1)."""
