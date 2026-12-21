@@ -24,6 +24,7 @@ export type CustomizationOperationType =
   | "remove_furniture"
   | "change_color"
   | "change_material"
+  | "change_texture"
   | "change_finish"
   | "adjust_furniture_placement"
   | "adjust_decor";
@@ -102,6 +103,12 @@ export const DEFAULT_UNAVAILABLE_OPERATIONS: ReadonlyArray<CustomizationOperatio
       label: "Change Material",
       enabled: false,
       reason: "Disabled pending material replacement capability verification.",
+    },
+    {
+      operation_type: "change_texture",
+      label: "Change Texture",
+      enabled: false,
+      reason: "Disabled pending texture editing capability verification.",
     },
     {
       operation_type: "change_finish",
