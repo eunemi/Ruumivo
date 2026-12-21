@@ -42,6 +42,15 @@
     "src/lib/catalogue/constants.ts",
     "src/lib/catalogue/query.ts",
     "src/types/public-search.ts",
-    "src/lib/catalogue/search.ts"
+    "src/lib/catalogue/search.ts",
+    "src/types/imports.ts",
+    "src/lib/admin/imports-validation.ts",
+    "src/types/furniture-recognition.ts",
+    "src/lib/designer/furniture-recognition.ts",
+    "src/types/furniture-recommendations.ts",
+    "src/lib/designer/hotspots.ts",
+    "src/types/customization.ts",
+    "src/types/selection.ts",
+    "src/lib/designer/selection.ts"
   ]
 }
