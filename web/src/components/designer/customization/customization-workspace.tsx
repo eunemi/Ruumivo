@@ -7,6 +7,10 @@ import { FormStatus } from "@/components/auth/form-status";
 import { CustomizationAvailabilityNotice } from "@/components/designer/customization/customization-availability-notice";
 import { CustomizationToolbar } from "@/components/designer/customization/customization-toolbar";
 import { DesignRevisionSelector } from "@/components/designer/customization/design-revision-selector";
+import { ColorCustomizationPanel } from "@/components/designer/customization/appearance/color-customization-panel";
+import { FinishCustomizationPanel } from "@/components/designer/customization/appearance/finish-customization-panel";
+import { MaterialCustomizationPanel } from "@/components/designer/customization/appearance/material-customization-panel";
+import { TextureCustomizationPanel } from "@/components/designer/customization/appearance/texture-customization-panel";
 import { AddFurniturePanel } from "@/components/designer/customization/edits/add-furniture-panel";
 import { RemoveFurniturePanel } from "@/components/designer/customization/edits/remove-furniture-panel";
 import { FurnitureSelectionCanvas } from "@/components/designer/customization/furniture-selection-canvas";
@@ -94,7 +98,8 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [activeToolTab, setActiveToolTab] = useState<"replace" | "add" | "remove">("replace");
+  const [activeToolTab, setActiveToolTab] = useState<"replace" | "add" | "remove" | "appearance">("replace");
+  const [appearanceSubTab, setAppearanceSubTab] = useState<"color" | "material" | "texture" | "finish">("color");
   const [placementWarnings, setPlacementWarnings] = useState<ReadonlyArray<PlacementWarning>>([]);
 
   const validateTokenRef = useRef(0);
@@ -419,10 +424,17 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
     : selectedRecognizedItem?.object.object_label ?? "Selected item";
   const effectiveSourceImageIdentity =
     sourceImageIdentity ?? `design-${data.designId.slice(0, 12)}`;
-  const toolTabs: ReadonlyArray<{ readonly id: "replace" | "add" | "remove"; readonly label: string }> = [
+  const toolTabs: ReadonlyArray<{ readonly id: "replace" | "add" | "remove" | "appearance"; readonly label: string }> = [
     { id: "replace", label: "Replace" },
-    { id: "add", label: "Add Furniture" },
-    { id: "remove", label: "Remove Furniture" },
+    { id: "add", label: "Add" },
+    { id: "remove", label: "Remove" },
+    { id: "appearance", label: "Appearance" },
+  ];
+  const appearanceTabs: ReadonlyArray<{ readonly id: "color" | "material" | "texture" | "finish"; readonly label: string }> = [
+    { id: "color", label: "Color" },
+    { id: "material", label: "Material" },
+    { id: "texture", label: "Texture" },
+    { id: "finish", label: "Finish" },
   ];
 
   const handleToolTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -442,7 +454,7 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
         role="tablist"
         aria-label="Room customization tools"
         onKeyDown={handleToolTabKeyDown}
-        className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-secondary/45 p-1"
+        className="grid grid-cols-4 gap-1 rounded-lg border border-border bg-secondary/45 p-1"
       >
         {toolTabs.map((tab) => {
           const selected = activeToolTab === tab.id;
@@ -553,6 +565,101 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
             )}
             onSelectResultRevision={(revId) => void handleSelectRevision(revId)}
           />
+        </div>
+      ) : null}
+
+      {activeToolTab === "appearance" ? (
+        <div id="cust-panel-appearance" role="tabpanel" aria-labelledby="cust-tab-appearance" className="space-y-4">
+          <SelectedFurniturePanel
+            recognizedItem={selectedRecognizedItem}
+            manualBox={manualBox}
+            operations={operations}
+            validationResult={validationResult}
+            validating={validating}
+            canValidateOnServer={canValidateOnServer}
+            isStale={selectionIsStale}
+            onChangeManualBox={handleChangeManualBox}
+            onValidateSelection={() => void handleValidateSelection()}
+          />
+          <div
+            role="tablist"
+            aria-label="Appearance customization type"
+            className="grid grid-cols-4 gap-1 rounded-lg border border-border bg-secondary/35 p-1"
+          >
+            {appearanceTabs.map((sub) => {
+              const selected = appearanceSubTab === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  id={`app-tab-${sub.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`app-panel-${sub.id}`}
+                  onClick={() => setAppearanceSubTab(sub.id)}
+                  className={`rounded-[4px] px-2 py-1 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                    selected
+                      ? "bg-surface text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              );
+            })}
+          </div>
+          {appearanceSubTab === "color" ? (
+            <div id="app-panel-color" role="tabpanel" aria-labelledby="app-tab-color">
+              <ColorCustomizationPanel
+                sessionId={session?.id ?? null}
+                sourceRevisionId={session?.current_revision_id ?? null}
+                targetLabel={effectiveTargetLabel}
+                validationResult={validationResult}
+                manualBox={manualBox}
+                enabled={operations.some((op) => op.operation_type === "change_color" && op.enabled)}
+                onSelectResultRevision={(revId) => void handleSelectRevision(revId)}
+              />
+            </div>
+          ) : null}
+          {appearanceSubTab === "material" ? (
+            <div id="app-panel-material" role="tabpanel" aria-labelledby="app-tab-material">
+              <MaterialCustomizationPanel
+                sessionId={session?.id ?? null}
+                sourceRevisionId={session?.current_revision_id ?? null}
+                targetLabel={effectiveTargetLabel}
+                validationResult={validationResult}
+                manualBox={manualBox}
+                enabled={operations.some((op) => op.operation_type === "change_material" && op.enabled)}
+                onSelectResultRevision={(revId) => void handleSelectRevision(revId)}
+              />
+            </div>
+          ) : null}
+          {appearanceSubTab === "texture" ? (
+            <div id="app-panel-texture" role="tabpanel" aria-labelledby="app-tab-texture">
+              <TextureCustomizationPanel
+                sessionId={session?.id ?? null}
+                sourceRevisionId={session?.current_revision_id ?? null}
+                targetLabel={effectiveTargetLabel}
+                validationResult={validationResult}
+                manualBox={manualBox}
+                enabled={operations.some((op) => op.operation_type === "change_texture" && op.enabled)}
+                onSelectResultRevision={(revId) => void handleSelectRevision(revId)}
+              />
+            </div>
+          ) : null}
+          {appearanceSubTab === "finish" ? (
+            <div id="app-panel-finish" role="tabpanel" aria-labelledby="app-tab-finish">
+              <FinishCustomizationPanel
+                sessionId={session?.id ?? null}
+                sourceRevisionId={session?.current_revision_id ?? null}
+                targetLabel={effectiveTargetLabel}
+                validationResult={validationResult}
+                manualBox={manualBox}
+                enabled={operations.some((op) => op.operation_type === "change_finish" && op.enabled)}
+                onSelectResultRevision={(revId) => void handleSelectRevision(revId)}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
