@@ -52,6 +52,9 @@ DesignRevisionEventType = Literal[
     "edit_requested",
     "revision_created",
     "revision_selected",
+    "revision_undone",
+    "revision_redone",
+    "revision_restored",
     "session_archived",
 ]
 CustomizationOperationType = Literal[
