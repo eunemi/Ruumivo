@@ -8,6 +8,10 @@ from typing import Any
 
 from app.core.config import Settings
 from app.core.errors import InvalidJobPayloadError, UnsupportedJobTypeError
+from app.jobs.tasks.catalogue_import import (
+    run_catalogue_import_task,
+    validate_catalogue_import_payload,
+)
 from app.jobs.tasks.diagnostic import (
     JobExecutionContext,
     run_diagnostic_echo_task,
@@ -16,6 +20,18 @@ from app.jobs.tasks.diagnostic import (
 from app.jobs.tasks.generate_room_design import (
     run_generate_room_design_task,
     validate_generate_room_design_payload,
+)
+from app.jobs.tasks.recognize_design_furniture import (
+    run_recognize_furniture_task,
+    validate_recognize_furniture_payload,
+)
+from app.jobs.tasks.edit_room_furniture import (
+    run_edit_room_furniture_task,
+    validate_edit_room_furniture_payload,
+)
+from app.jobs.tasks.replace_design_furniture import (
+    run_replace_furniture_task,
+    validate_replace_furniture_payload,
 )
 
 TaskValidator = Callable[[dict[str, Any]], dict[str, Any]]
@@ -45,6 +61,34 @@ TASK_REGISTRY: dict[str, RegisteredTaskSpec] = {
         job_type="generate_room_design",
         validator=validate_generate_room_design_payload,
         handler=run_generate_room_design_task,
+        allow_in_production=False,
+        auto_retry_allowed=False,
+    ),
+    "catalogue_import": RegisteredTaskSpec(
+        job_type="catalogue_import",
+        validator=validate_catalogue_import_payload,
+        handler=run_catalogue_import_task,
+        allow_in_production=False,
+        auto_retry_allowed=False,
+    ),
+    "recognize_design_furniture": RegisteredTaskSpec(
+        job_type="recognize_design_furniture",
+        validator=validate_recognize_furniture_payload,
+        handler=run_recognize_furniture_task,
+        allow_in_production=False,
+        auto_retry_allowed=False,
+    ),
+    "replace_design_furniture": RegisteredTaskSpec(
+        job_type="replace_design_furniture",
+        validator=validate_replace_furniture_payload,
+        handler=run_replace_furniture_task,
+        allow_in_production=False,
+        auto_retry_allowed=False,
+    ),
+    "edit_room_furniture": RegisteredTaskSpec(
+        job_type="edit_room_furniture",
+        validator=validate_edit_room_furniture_payload,
+        handler=run_edit_room_furniture_task,
         allow_in_production=False,
         auto_retry_allowed=False,
     ),
@@ -78,6 +122,29 @@ def resolve_registered_task(
     ):
         raise UnsupportedJobTypeError(
             message="AI room design generation jobs are currently disabled."
+        )
+    if job_type == "recognize_design_furniture" and not settings.ai_furniture_recognition_enabled:
+        raise UnsupportedJobTypeError(
+            message="AI furniture recognition jobs are currently disabled."
+        )
+    if job_type == "replace_design_furniture" and (
+        settings.ai_generation_emergency_disable
+        or not settings.ai_room_customization_enabled
+        or not settings.ai_furniture_replacement_enabled
+    ):
+        raise UnsupportedJobTypeError(
+            message="AI furniture replacement jobs are currently disabled."
+        )
+    if job_type == "edit_room_furniture" and (
+        settings.ai_generation_emergency_disable
+        or not settings.ai_room_customization_enabled
+        or not (
+            settings.ai_furniture_addition_enabled
+            or settings.ai_furniture_removal_enabled
+        )
+    ):
+        raise UnsupportedJobTypeError(
+            message="AI furniture addition/removal jobs are currently disabled."
         )
     return spec
 
