@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Protocol
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Request, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 
 from app.ai.customization.contracts import (
     ArchiveCustomizationSessionRequest,
@@ -37,6 +37,14 @@ from app.ai.customization.edits import (
     FurnitureEditEstimateResponse,
     FurnitureEditResponse,
     FurnitureRemovalRequest,
+)
+from app.ai.customization.history import (
+    PaginatedRevisionHistoryResponse,
+    RedoRevisionRequest,
+    RevisionNavigationResult,
+    RevisionNavigationStateResponse,
+    RevisionTreeResponse,
+    UndoRevisionRequest,
 )
 from app.ai.customization.replacement import (
     FurnitureReplacementEditResponse,
@@ -196,6 +204,42 @@ class FurnitureAppearanceBackend(Protocol):
     async def cancel_edit(
         self, *, user_id: UUID, session_id: UUID, edit_id: UUID
     ) -> FurnitureAppearanceEditResponse: ...
+
+
+class RevisionHistoryBackend(Protocol):
+    async def list_history(
+        self, *, user_id: UUID, session_id: UUID, offset: int, limit: int
+    ) -> PaginatedRevisionHistoryResponse: ...
+    async def get_revision_tree(
+        self,
+        *,
+        user_id: UUID,
+        session_id: UUID,
+        root_revision_id: UUID | None,
+        max_depth: int,
+        max_nodes: int,
+    ) -> RevisionTreeResponse: ...
+    async def get_navigation_state(
+        self, *, user_id: UUID, session_id: UUID
+    ) -> RevisionNavigationStateResponse: ...
+    async def undo(
+        self, *, user_id: UUID, session_id: UUID, payload: UndoRevisionRequest
+    ) -> RevisionNavigationResult: ...
+    async def redo(
+        self, *, user_id: UUID, session_id: UUID, payload: RedoRevisionRequest
+    ) -> RevisionNavigationResult: ...
+
+
+async def get_revision_history_backend(request: Request) -> RevisionHistoryBackend:
+    injected = getattr(request.app.state, "revision_history_backend", None)
+    if injected is not None:
+        return injected
+    raise AppError(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        code="REVISION_HISTORY_UNAVAILABLE",
+        message="Revision navigation backend is unavailable pending live database wiring.",
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 def _require_edit_enabled(request: Request, operation_type: str) -> None:
@@ -429,6 +473,81 @@ async def archive_customization_session(
     return await backend.archive_session(
         user_id=user.user_id, session_id=session_id, payload=payload
     )
+
+
+@router.get(
+    "/customization-sessions/{session_id}/revision-tree",
+    response_model=RevisionTreeResponse,
+    responses=_ERRORS,
+)
+async def get_customization_revision_tree(
+    session_id: Annotated[UUID, Path()],
+    response: Response,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    backend: Annotated[RevisionHistoryBackend, Depends(get_revision_history_backend)],
+    root_revision_id: Annotated[UUID | None, Query()] = None,
+    max_depth: Annotated[int, Query(ge=1, le=20)] = 8,
+    max_nodes: Annotated[int, Query(ge=1, le=200)] = 100,
+) -> RevisionTreeResponse:
+    """Bounded DAG retrieval for branching revision trees (zero paid AI calls)."""
+    _no_store(response)
+    return await backend.get_revision_tree(
+        user_id=user.user_id,
+        session_id=session_id,
+        root_revision_id=root_revision_id,
+        max_depth=max_depth,
+        max_nodes=max_nodes,
+    )
+
+
+@router.get(
+    "/customization-sessions/{session_id}/navigation-state",
+    response_model=RevisionNavigationStateResponse,
+    responses=_ERRORS,
+)
+async def get_customization_navigation_state(
+    session_id: Annotated[UUID, Path()],
+    response: Response,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    backend: Annotated[RevisionHistoryBackend, Depends(get_revision_history_backend)],
+) -> RevisionNavigationStateResponse:
+    """Returns server-authoritative Undo/Redo availability and active branch children."""
+    _no_store(response)
+    return await backend.get_navigation_state(user_id=user.user_id, session_id=session_id)
+
+
+@router.post(
+    "/customization-sessions/{session_id}/undo",
+    response_model=RevisionNavigationResult,
+    responses=_ERRORS,
+)
+async def undo_customization_revision(
+    session_id: Annotated[UUID, Path()],
+    payload: UndoRevisionRequest,
+    response: Response,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    backend: Annotated[RevisionHistoryBackend, Depends(get_revision_history_backend)],
+) -> RevisionNavigationResult:
+    """OCC-guarded Undo updating current_revision_id to eligible parent (zero AI calls/refunds)."""
+    _no_store(response)
+    return await backend.undo(user_id=user.user_id, session_id=session_id, payload=payload)
+
+
+@router.post(
+    "/customization-sessions/{session_id}/redo",
+    response_model=RevisionNavigationResult,
+    responses=_ERRORS,
+)
+async def redo_customization_revision(
+    session_id: Annotated[UUID, Path()],
+    payload: RedoRevisionRequest,
+    response: Response,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    backend: Annotated[RevisionHistoryBackend, Depends(get_revision_history_backend)],
+) -> RevisionNavigationResult:
+    """OCC-guarded Redo along active branch path or explicit target child (zero AI calls)."""
+    _no_store(response)
+    return await backend.redo(user_id=user.user_id, session_id=session_id, payload=payload)
 
 
 @router.post(
