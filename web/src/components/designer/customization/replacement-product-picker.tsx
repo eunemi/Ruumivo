@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CatalogueSignedImage } from "@/components/catalogue/catalogue-image";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { Badge, Button, Input } from "@/components/ui";
 import { formatPriceRange } from "@/lib/catalogue/constants";
 import type { PublicProductCard } from "@/types/public-catalogue";
@@ -189,28 +190,35 @@ export function ReplacementProductPicker({
                     {priceLabel}
                   </p>
                 </div>
-                {defaultVarId ? (
-                  <Button
-                    variant={isChosen ? "primary" : "outline"}
-                    size="sm"
-                    onClick={() =>
-                      onSelectCandidate(
-                        isChosen
-                          ? null
-                          : {
-                              product: prod,
-                              variantId: defaultVarId,
-                              referenceImageId: prod.primary_image?.id ?? null,
-                            },
-                      )
-                    }
-                    className="shrink-0 rounded-[4px]"
-                  >
-                    {isChosen ? "Selected" : "Choose"}
-                  </Button>
-                ) : (
-                  <Badge variant="warning">No variant</Badge>
-                )}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <WishlistButton
+                    productId={prod.id}
+                    productName={prod.name}
+                    variantId={defaultVarId}
+                  />
+                  {defaultVarId ? (
+                    <Button
+                      variant={isChosen ? "primary" : "outline"}
+                      size="sm"
+                      onClick={() =>
+                        onSelectCandidate(
+                          isChosen
+                            ? null
+                            : {
+                                product: prod,
+                                variantId: defaultVarId,
+                                referenceImageId: prod.primary_image?.id ?? null,
+                              },
+                        )
+                      }
+                      className="shrink-0 rounded-[4px]"
+                    >
+                      {isChosen ? "Selected" : "Choose"}
+                    </Button>
+                  ) : (
+                    <Badge variant="warning">No variant</Badge>
+                  )}
+                </div>
               </li>
             );
           })}
