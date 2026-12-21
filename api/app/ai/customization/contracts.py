@@ -60,6 +60,7 @@ CustomizationOperationType = Literal[
     "remove_furniture",
     "change_color",
     "change_material",
+    "change_texture",
     "change_finish",
     "adjust_furniture_placement",
     "adjust_decor",
@@ -120,23 +121,31 @@ CUSTOMIZATION_CAPABILITY_MATRIX: dict[CustomizationOperationType, CustomizationC
         label="Change Color",
         supported_by_approved_provider=False,
         requires_mask_editing=True,
-        config_flag_name="ai_material_customization_enabled",
-        availability_reason="Disabled pending material/color preservation provider approval.",
+        config_flag_name="ai_furniture_color_enabled",
+        availability_reason="Disabled pending color conditioning provider approval.",
     ),
     "change_material": CustomizationCapabilitySpec(
         operation_type="change_material",
         label="Change Material",
         supported_by_approved_provider=False,
         requires_mask_editing=True,
-        config_flag_name="ai_material_customization_enabled",
+        config_flag_name="ai_furniture_material_enabled",
         availability_reason="Disabled pending material replacement capability verification.",
+    ),
+    "change_texture": CustomizationCapabilitySpec(
+        operation_type="change_texture",
+        label="Change Texture",
+        supported_by_approved_provider=False,
+        requires_mask_editing=True,
+        config_flag_name="ai_furniture_texture_enabled",
+        availability_reason="Disabled pending texture editing capability verification.",
     ),
     "change_finish": CustomizationCapabilitySpec(
         operation_type="change_finish",
         label="Change Finish",
         supported_by_approved_provider=False,
         requires_mask_editing=True,
-        config_flag_name="ai_material_customization_enabled",
+        config_flag_name="ai_furniture_finish_enabled",
         availability_reason="Disabled pending finish editing capability verification.",
     ),
     "adjust_furniture_placement": CustomizationCapabilitySpec(
@@ -178,6 +187,7 @@ class DesignEditOperationRequest(BaseModel):
     selected_variant_id: UUID | None = None
     requested_color: str | None = Field(default=None, min_length=2, max_length=60)
     requested_material: str | None = Field(default=None, min_length=2, max_length=80)
+    requested_texture: str | None = Field(default=None, min_length=2, max_length=80)
     requested_finish: str | None = Field(default=None, min_length=2, max_length=80)
     placement_preferences: PlacementPreferences | None = None
     user_notes: str | None = Field(default=None, max_length=400)
@@ -209,6 +219,9 @@ class DesignEditOperationRequest(BaseModel):
         elif op == "change_material":
             if self.target_object_id is None or not self.requested_material:
                 raise ValueError("change_material requires target_object_id and requested_material.")
+        elif op == "change_texture":
+            if self.target_object_id is None or not self.requested_texture:
+                raise ValueError("change_texture requires target_object_id and requested_texture.")
         elif op == "change_finish":
             if self.target_object_id is None or not self.requested_finish:
                 raise ValueError("change_finish requires target_object_id and requested_finish.")
@@ -227,6 +240,8 @@ class DesignEditOperationRequest(BaseModel):
             out["requested_color"] = self.requested_color.strip()
         if self.requested_material:
             out["requested_material"] = self.requested_material.strip()
+        if self.requested_texture:
+            out["requested_texture"] = self.requested_texture.strip()
         if self.requested_finish:
             out["requested_finish"] = self.requested_finish.strip()
         if self.placement_preferences:
