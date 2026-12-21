@@ -45,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${origin}/furniture`, changeFrequency: "daily", priority: 0.9 },
   ];
 
-  const [catsRes, stylesRes, brandsRes, prodsRes] = await Promise.all([
+  const [catsRes, stylesRes, brandsRes, firstProdsRes] = await Promise.all([
     fetchPublicCategories(),
     fetchPublicStyles(),
     fetchPublicBrands(),
@@ -83,7 +83,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
   }
-  if (prodsRes.ok) {
+  const MAX_SITEMAP_PAGES = 10;
+  for (let page = 1; page <= MAX_SITEMAP_PAGES; page += 1) {
+    const prodsRes =
+      page === 1
+        ? firstProdsRes
+        : await fetchPublicProducts({
+            currency: "INR",
+            sort_by: "newest",
+            page,
+            limit: 100,
+          });
+    if (!prodsRes.ok) {
+      break;
+    }
     for (const product of prodsRes.data.items) {
       entries.push({
         url: `${origin}/furniture/product/${encodeURIComponent(product.slug)}`,
@@ -91,6 +104,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "weekly",
         priority: 0.8,
       });
+    }
+    if (page >= prodsRes.data.total_pages) {
+      break;
     }
   }
 
