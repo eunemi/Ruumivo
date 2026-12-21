@@ -267,7 +267,7 @@ class RoomCustomizationFoundationTests(unittest.TestCase):
         # All 8 operations default disabled in capability matrix & settings.
         settings = get_settings()
         avail = build_operation_availability(settings)
-        self.assertEqual(len(avail), 8)
+        self.assertEqual(len(avail), 9)
         self.assertTrue(all(not op.enabled for op in avail))
         self.assertTrue(all(not spec.supported_by_approved_provider for spec in CUSTOMIZATION_CAPABILITY_MATRIX.values()))
 
