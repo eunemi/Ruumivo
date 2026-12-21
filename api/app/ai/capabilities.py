@@ -39,6 +39,11 @@ class ModelCapabilitySpec(BaseModel):
     supports_structured_output: bool = False
     supports_reference_image_edit: bool = False
     supports_mask_editing: bool = False
+    supports_region_instructions: bool = False
+    supports_object_addition: bool = False
+    supports_object_removal: bool = False
+    supports_inpainting: bool = False
+    supports_aspect_ratio_preservation: bool = False
     supports_multiple_outputs: bool = False
     max_outputs_per_request: int = Field(default=1, ge=1, le=3)
     supported_input_formats: tuple[str, ...] = ("image/jpeg", "image/png", "image/webp")
@@ -155,6 +160,11 @@ def create_default_capability_registry() -> CapabilityRegistry:
                 allow_in_production=False,
                 supports_reference_image_edit=True,
                 supports_mask_editing=True,
+                supports_region_instructions=True,
+                supports_object_addition=True,
+                supports_object_removal=True,
+                supports_inpainting=True,
+                supports_aspect_ratio_preservation=True,
                 supports_multiple_outputs=True,
                 max_outputs_per_request=3,
                 supported_aspect_ratios=("4:3", "3:2", "1:1", "16:9", "3:4"),
