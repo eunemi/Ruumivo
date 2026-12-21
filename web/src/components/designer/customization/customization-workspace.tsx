@@ -815,6 +815,12 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
           >
             ← Back to Design
           </Link>
+          <Link
+            href={`/projects/${data.projectId}/rooms/${data.roomId}/budget`}
+            className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Room Budget Planner →
+          </Link>
         </div>
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div className="space-y-1">
