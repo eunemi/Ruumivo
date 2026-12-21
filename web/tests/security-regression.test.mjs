@@ -76,11 +76,11 @@ const { extractFirstName, getUserInitials } = await import(
 test("route classification separates public, guest, lifecycle, protected, and API paths", () => {
   assert.deepEqual(
     [...PROTECTED_ROUTES],
-    ["/dashboard", "/settings", "/designer", "/projects", "/admin"],
+    ["/dashboard", "/settings", "/designer", "/projects", "/wishlist", "/shopping-list", "/admin"],
   );
   assert.deepEqual(
     [...PROTECTED_API_ROUTES],
-    ["/api/settings", "/api/designer", "/api/admin"],
+    ["/api/settings", "/api/designer", "/api/budget", "/api/wishlists", "/api/shopping-lists", "/api/admin"],
   );
   assert.deepEqual([...GUEST_ONLY_ROUTES], ["/login", "/signup"]);
   assert.ok(AUTH_LIFECYCLE_ROUTES.includes("/reset-password"));
@@ -344,6 +344,8 @@ test("dashboard navigation accurately separates ready and pending routes", () =>
     "/designer",
     "/#explore-styles",
     "/#furniture",
+    "/wishlist",
+    "/shopping-list",
     "/settings",
   ]);
   for (const item of allItems.filter((entry) => entry.status === "pending")) {
