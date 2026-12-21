@@ -125,3 +125,17 @@ test("public catalogue components avoid browser storage, NEXT_PUBLIC_ secrets, a
   );
   assert.ok(signedImg.includes("<img"), "signed URL wrapper must use native <img>");
 });
+
+test("SEO sitemap paginates beyond 100 products and robots excludes private/search paths", () => {
+  const sitemapSrc = fs.readFileSync(path.join(__dirname, "../src/app/sitemap.ts"), "utf8");
+  assert.ok(sitemapSrc.includes("MAX_SITEMAP_PAGES"));
+  assert.ok(sitemapSrc.includes("total_pages"));
+  assert.ok(!sitemapSrc.includes("/admin"));
+
+  const robotsSrc = fs.readFileSync(path.join(__dirname, "../src/app/robots.ts"), "utf8");
+  assert.ok(robotsSrc.includes('"/admin"'));
+  assert.ok(robotsSrc.includes('"/api"'));
+  assert.ok(robotsSrc.includes('"/projects"'));
+  assert.ok(robotsSrc.includes('"/furniture/search"'));
+  assert.ok(robotsSrc.includes('parsed.protocol === "https:"'));
+});
