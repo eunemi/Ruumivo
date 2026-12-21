@@ -14,6 +14,7 @@ from app.api.v1.endpoints import (
     admin_retailers,
     ai_usage,
     auth,
+    budget,
     catalogue_media,
     customization,
     designs,
@@ -24,8 +25,11 @@ from app.api.v1.endpoints import (
     projects,
     public_catalogue,
     public_search,
+    retailer_comparison,
     room_images,
     rooms,
+    shopping_lists,
+    wishlists,
 )
 
 
@@ -42,6 +46,10 @@ def create_api_v1_router() -> APIRouter:
     router.include_router(designs.router)
     router.include_router(furniture_recognition.router)
     router.include_router(customization.router)
+    router.include_router(budget.router)
+    router.include_router(wishlists.router)
+    router.include_router(shopping_lists.router)
+    router.include_router(retailer_comparison.router)
     router.include_router(ai_usage.router)
     router.include_router(admin.router)
     router.include_router(admin_categories.router)
