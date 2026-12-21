@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     admin_attributes,
     admin_brands,
     admin_categories,
+    admin_imports,
     admin_media,
     admin_offers,
     admin_products,
@@ -14,7 +15,9 @@ from app.api.v1.endpoints import (
     ai_usage,
     auth,
     catalogue_media,
+    customization,
     designs,
+    furniture_recognition,
     generations,
     health,
     jobs,
@@ -37,6 +40,8 @@ def create_api_v1_router() -> APIRouter:
     router.include_router(jobs.router)
     router.include_router(generations.router)
     router.include_router(designs.router)
+    router.include_router(furniture_recognition.router)
+    router.include_router(customization.router)
     router.include_router(ai_usage.router)
     router.include_router(admin.router)
     router.include_router(admin_categories.router)
@@ -46,6 +51,7 @@ def create_api_v1_router() -> APIRouter:
     router.include_router(admin_offers.router)
     router.include_router(admin_brands.router)
     router.include_router(admin_retailers.router)
+    router.include_router(admin_imports.router)
     router.include_router(public_catalogue.router)
     router.include_router(public_search.router)
     router.include_router(catalogue_media.router)
