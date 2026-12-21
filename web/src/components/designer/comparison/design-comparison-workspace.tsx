@@ -14,7 +14,10 @@ import { GeometryValidationSummary } from "@/components/designer/comparison/geom
 import { SideBySideComparison } from "@/components/designer/comparison/side-by-side-comparison";
 import { SingleImageView } from "@/components/designer/comparison/single-image-view";
 import { useComparisonPosition } from "@/components/designer/comparison/use-comparison-position";
-import { usePrivateComparisonImages } from "@/components/designer/comparison/use-private-comparison-images";
+import {
+  usePrivateComparisonImages,
+  type UsePrivateComparisonImagesResult,
+} from "@/components/designer/comparison/use-private-comparison-images";
 import { Button, Card, buttonVariants } from "@/components/ui";
 import {
   evaluateImageAlignment,
@@ -32,30 +35,56 @@ export interface DesignComparisonWorkspaceProps {
   readonly onSessionExpired: () => void;
 }
 
+export interface DesignComparisonWorkspaceInnerProps {
+  readonly projectId: string;
+  readonly roomId: string;
+  readonly roomName: string;
+  readonly designId: string;
+  readonly showStandaloneLink?: boolean;
+  readonly dataState: UsePrivateComparisonImagesResult;
+}
+
 /**
  * Full Before & After Comparison Engine uniting exact immutable source revision matching,
  * interactive slider, side-by-side view, individual image views, expanded viewing dialog,
  * safe signed URL refresh recovery, metadata summary, and geometry findings.
  */
-export function DesignComparisonWorkspace({
+export function DesignComparisonWorkspace(props: DesignComparisonWorkspaceProps) {
+  const dataState = usePrivateComparisonImages({
+    projectId: props.projectId,
+    roomId: props.roomId,
+    designId: props.designId,
+    onSessionExpired: props.onSessionExpired,
+  });
+
+  return (
+    <DesignComparisonWorkspaceInner
+      projectId={props.projectId}
+      roomId={props.roomId}
+      roomName={props.roomName}
+      designId={props.designId}
+      showStandaloneLink={props.showStandaloneLink}
+      dataState={dataState}
+    />
+  );
+}
+
+/**
+ * Shared state-injected variant allowing DesignDetailClient to avoid duplicate private image fetches.
+ */
+export function DesignComparisonWorkspaceInner({
   projectId,
   roomId,
   roomName,
   designId,
   showStandaloneLink = false,
-  onSessionExpired,
-}: DesignComparisonWorkspaceProps) {
+  dataState,
+}: DesignComparisonWorkspaceInnerProps) {
   const [requestedMode, setRequestedMode] = useState<ComparisonMode>("slider");
   const [isExpanded, setIsExpanded] = useState(false);
   const expandTriggerRef = useRef<HTMLButtonElement>(null);
 
   const sliderController = useComparisonPosition(50);
-  const dataState = usePrivateComparisonImages({
-    projectId,
-    roomId,
-    designId,
-    onSessionExpired,
-  });
 
   const alignment = useMemo(() => {
     if (!dataState.comparison) {
