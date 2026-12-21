@@ -328,7 +328,7 @@ class ProviderExecutionIntentRecord:
 
     edit_id: UUID
     user_id: UUID
-    operation_type: FurnitureEditOperationType
+    operation_type: str
     provider: str
     model_id: str
     idempotency_key: str
