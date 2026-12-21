@@ -34,13 +34,22 @@ export const PROTECTED_ROUTES = [
   "/settings",
   "/designer",
   "/projects",
+  "/wishlist",
+  "/shopping-list",
   "/admin",
 ] as const;
 
 /**
  * Protected API route prefixes that return JSON 401/403 instead of HTML login redirects.
  */
-export const PROTECTED_API_ROUTES = ["/api/settings", "/api/designer", "/api/admin"] as const;
+export const PROTECTED_API_ROUTES = [
+  "/api/settings",
+  "/api/designer",
+  "/api/budget",
+  "/api/wishlists",
+  "/api/shopping-lists",
+  "/api/admin",
+] as const;
 
 /**
  * Future protected routes reserved for upcoming milestones (do not link or bypass as ready).
@@ -49,8 +58,6 @@ export const PLANNED_PROTECTED_ROUTES = [
   "/studio",
   "/projects",
   "/saved-designs",
-  "/wishlist",
-  "/shopping-list",
 ] as const;
 
 export const DEFAULT_AUTHENTICATED_ROUTE = "/dashboard";
@@ -65,6 +72,8 @@ const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/dashboard",
   "/settings",
   "/designer",
+  "/wishlist",
+  "/shopping-list",
   "/admin",
   "/admin/categories",
   "/admin/products",
@@ -89,6 +98,18 @@ const ROOM_DESIGN_DETAIL_PATH_PATTERN =
 
 const ROOM_DESIGN_CUSTOMIZE_PATH_PATTERN =
   /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/designs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/customize$/i;
+
+const ROOM_BUDGET_PATH_PATTERN =
+  /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/budget$/i;
+
+const WISHLIST_DETAIL_PATH_PATTERN =
+  /^\/wishlist\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const SHOPPING_LIST_DETAIL_PATH_PATTERN =
+  /^\/shopping-list\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ROOM_SHOPPING_LIST_PATH_PATTERN =
+  /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/shopping-list$/i;
 
 function matchesRoutePrefix(pathname: string, prefix: string): boolean {
   if (prefix === "/") {
@@ -150,6 +171,10 @@ export function isSupportedPostAuthPath(pathname: string): boolean {
     ROOM_DESIGNER_PATH_PATTERN.test(pathname) ||
     ROOM_DESIGN_DETAIL_PATH_PATTERN.test(pathname) ||
     ROOM_DESIGN_CUSTOMIZE_PATH_PATTERN.test(pathname) ||
+    ROOM_BUDGET_PATH_PATTERN.test(pathname) ||
+    WISHLIST_DETAIL_PATH_PATTERN.test(pathname) ||
+    SHOPPING_LIST_DETAIL_PATH_PATTERN.test(pathname) ||
+    ROOM_SHOPPING_LIST_PATH_PATTERN.test(pathname) ||
     ADMIN_PRODUCT_PATH_PATTERN.test(pathname) ||
     ADMIN_BRAND_PATH_PATTERN.test(pathname) ||
     ADMIN_RETAILER_PATH_PATTERN.test(pathname) ||
