@@ -76,6 +76,7 @@ const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/admin/brands/new",
   "/admin/retailers",
   "/admin/retailers/new",
+  "/admin/import",
   "/admin/ai-usage",
   "/admin/access-denied",
 ];
@@ -85,6 +86,9 @@ const ROOM_DESIGNER_PATH_PATTERN =
 
 const ROOM_DESIGN_DETAIL_PATH_PATTERN =
   /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/designs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ROOM_DESIGN_CUSTOMIZE_PATH_PATTERN =
+  /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/designs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/customize$/i;
 
 function matchesRoutePrefix(pathname: string, prefix: string): boolean {
   if (prefix === "/") {
@@ -137,13 +141,18 @@ const ADMIN_BRAND_PATH_PATTERN =
 const ADMIN_RETAILER_PATH_PATTERN =
   /^\/admin\/retailers\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const ADMIN_IMPORT_PATH_PATTERN =
+  /^\/admin\/import\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function isSupportedPostAuthPath(pathname: string): boolean {
   return (
     SUPPORTED_POST_AUTH_PATHS.includes(pathname) ||
     ROOM_DESIGNER_PATH_PATTERN.test(pathname) ||
     ROOM_DESIGN_DETAIL_PATH_PATTERN.test(pathname) ||
+    ROOM_DESIGN_CUSTOMIZE_PATH_PATTERN.test(pathname) ||
     ADMIN_PRODUCT_PATH_PATTERN.test(pathname) ||
     ADMIN_BRAND_PATH_PATTERN.test(pathname) ||
-    ADMIN_RETAILER_PATH_PATTERN.test(pathname)
+    ADMIN_RETAILER_PATH_PATTERN.test(pathname) ||
+    ADMIN_IMPORT_PATH_PATTERN.test(pathname)
   );
 }
