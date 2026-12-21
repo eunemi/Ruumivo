@@ -6,7 +6,8 @@ import { FormError } from "@/components/auth/form-error";
 import { FormStatus } from "@/components/auth/form-status";
 import { CustomizationAvailabilityNotice } from "@/components/designer/customization/customization-availability-notice";
 import { CustomizationToolbar } from "@/components/designer/customization/customization-toolbar";
-import { DesignRevisionSelector } from "@/components/designer/customization/design-revision-selector";
+import { DesignHistoryPanel } from "@/components/designer/customization/history/design-history-panel";
+import { UndoRedoToolbar } from "@/components/designer/customization/history/undo-redo-toolbar";
 import { ColorCustomizationPanel } from "@/components/designer/customization/appearance/color-customization-panel";
 import { FinishCustomizationPanel } from "@/components/designer/customization/appearance/finish-customization-panel";
 import { MaterialCustomizationPanel } from "@/components/designer/customization/appearance/material-customization-panel";
@@ -40,6 +41,12 @@ import {
   type DesignRevisionResponse,
 } from "@/types/customization";
 import type { PlacementWarning } from "@/types/furniture-edits";
+import {
+  isEditableKeyboardTarget,
+  type RevisionNavigationResult,
+  type RevisionNavigationStateResponse,
+  type RevisionTreeResponse,
+} from "@/types/revision-history";
 import type { NormalizedBoundingBox } from "@/types/furniture-recognition";
 import type {
   DesignFurnitureRecommendationsResponse,
@@ -76,6 +83,9 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
   const [imageError, setImageError] = useState<string | null>(null);
   const [session, setSession] = useState<CustomizationSessionResponse | null>(null);
   const [revisions, setRevisions] = useState<ReadonlyArray<DesignRevisionResponse>>([]);
+  const [revisionTree, setRevisionTree] = useState<RevisionTreeResponse | null>(null);
+  const [navigationState, setNavigationState] =
+    useState<RevisionNavigationStateResponse | null>(null);
   const [items, setItems] = useState<ReadonlyArray<FurnitureObjectRecommendationItem>>([]);
   const [sourceImageIdentity, setSourceImageIdentity] = useState<string | null>(null);
   const [recognitionNotice, setRecognitionNotice] = useState<string | null>(null);
@@ -234,15 +244,141 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
   );
 
   const loadRevisions = useCallback(async (sessionId: string) => {
-    const revRes = await fetch(
-      `/api/designer/customization-sessions/${encodeURIComponent(sessionId)}/revisions`,
-      { method: "GET", cache: "no-store" },
-    );
+    const [revRes, treeRes, navRes] = await Promise.all([
+      fetch(
+        `/api/designer/customization-sessions/${encodeURIComponent(sessionId)}/revisions`,
+        { method: "GET", cache: "no-store" },
+      ),
+      fetch(
+        `/api/designer/customization-sessions/${encodeURIComponent(sessionId)}/revision-tree`,
+        { method: "GET", cache: "no-store" },
+      ),
+      fetch(
+        `/api/designer/customization-sessions/${encodeURIComponent(sessionId)}/navigation-state`,
+        { method: "GET", cache: "no-store" },
+      ),
+    ]);
     if (revRes.ok) {
       const body = (await revRes.json()) as DesignRevisionListResponse;
       setRevisions(body.items);
     }
+    if (treeRes.ok) {
+      setRevisionTree((await treeRes.json()) as RevisionTreeResponse);
+    }
+    if (navRes.ok) {
+      setNavigationState((await navRes.json()) as RevisionNavigationStateResponse);
+    }
   }, []);
+
+  const clearSelectionForRevisionChange = useCallback((nextRevisionId: string | null) => {
+    setSelectedObjectId(null);
+    setManualBox(null);
+    setSelectedCandidate(null);
+    setValidationResult(null);
+    setPlacementWarnings([]);
+    setSelectionRevisionId(nextRevisionId);
+  }, []);
+
+  const handleUndo = useCallback(async () => {
+    if (!session || session.status !== "active" || !navigationState?.undo_available || busy) return;
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(
+        `/api/designer/customization-sessions/${encodeURIComponent(session.id)}/undo`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ expected_version: session.version }),
+        },
+      );
+      const payload = (await res.json().catch(() => null)) as unknown;
+      if (!res.ok) {
+        setErrorMsg(extractErrorMessage(payload, "Undo could not be completed."));
+        return;
+      }
+      const result = payload as RevisionNavigationResult;
+      setSession(result.session);
+      setNavigationState(result.navigation_state);
+      clearSelectionForRevisionChange(result.session.current_revision_id);
+      setStatusMsg("Undid to previous revision (zero AI credits used).");
+      setLiveAnnouncement("Undid to previous design revision.");
+      await loadRevisions(result.session.id);
+    } catch {
+      setErrorMsg("Network error while undoing revision.");
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, clearSelectionForRevisionChange, loadRevisions, navigationState?.undo_available, session]);
+
+  const handleRedo = useCallback(
+    async (targetRevisionId?: string) => {
+      if (!session || session.status !== "active" || !navigationState?.redo_available || busy) return;
+      setBusy(true);
+      setErrorMsg(null);
+      setStatusMsg(null);
+      try {
+        const res = await fetch(
+          `/api/designer/customization-sessions/${encodeURIComponent(session.id)}/redo`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            cache: "no-store",
+            body: JSON.stringify({
+              expected_version: session.version,
+              target_revision_id: targetRevisionId ?? null,
+            }),
+          },
+        );
+        const payload = (await res.json().catch(() => null)) as unknown;
+        if (!res.ok) {
+          setErrorMsg(extractErrorMessage(payload, "Redo could not be completed."));
+          return;
+        }
+        const result = payload as RevisionNavigationResult;
+        setSession(result.session);
+        setNavigationState(result.navigation_state);
+        clearSelectionForRevisionChange(result.session.current_revision_id);
+        setStatusMsg("Redid to child revision (zero AI credits used).");
+        setLiveAnnouncement("Redid to next design revision.");
+        await loadRevisions(result.session.id);
+      } catch {
+        setErrorMsg("Network error while redoing revision.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, clearSelectionForRevisionChange, loadRevisions, navigationState?.redo_available, session],
+  );
+
+  // Accessible keyboard shortcuts strictly skipping editable text controls.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isEditableKeyboardTarget(event.target)) return;
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        if (navigationState?.undo_available && session?.status === "active" && !busy) {
+          event.preventDefault();
+          void handleUndo();
+        }
+      } else if ((key === "z" && event.shiftKey) || (key === "y" && !event.metaKey)) {
+        if (
+          navigationState?.redo_available &&
+          !navigationState.redo_ambiguous &&
+          session?.status === "active" &&
+          !busy
+        ) {
+          event.preventDefault();
+          void handleRedo(navigationState.redo_target_revision_id ?? undefined);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy, handleRedo, handleUndo, navigationState, session?.status]);
 
   const handleStartOrOpenSession = async () => {
     setBusy(true);
@@ -711,6 +847,14 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
       {errorMsg ? <FormError title="Action failed" message={errorMsg} /> : null}
       {statusMsg ? <FormStatus tone="info" title="Session updated" message={statusMsg} /> : null}
 
+      <UndoRedoToolbar
+        navigationState={navigationState}
+        busy={busy}
+        sessionArchived={session?.status === "archived"}
+        onUndo={() => void handleUndo()}
+        onRedo={(targetId) => void handleRedo(targetId)}
+      />
+
       <FurnitureSelectionToolbar
         mode={mode}
         zoom={zoom}
@@ -833,11 +977,13 @@ export function CustomizationWorkspace({ data }: CustomizationWorkspaceProps) {
         </div>
 
         <div className="lg:col-span-8">
-          <DesignRevisionSelector
+          <DesignHistoryPanel
             revisions={revisions}
+            revisionTree={revisionTree}
             currentRevisionId={session?.current_revision_id ?? null}
             sessionArchived={session?.status === "archived"}
             busy={busy}
+            signedImageUrl={imageUrl}
             onSelectRevision={(id) => void handleSelectRevision(id)}
           />
         </div>
