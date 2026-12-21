@@ -25,6 +25,10 @@ from app.jobs.tasks.recognize_design_furniture import (
     run_recognize_furniture_task,
     validate_recognize_furniture_payload,
 )
+from app.jobs.tasks.customize_furniture_appearance import (
+    run_appearance_edit_task,
+    validate_appearance_edit_payload,
+)
 from app.jobs.tasks.edit_room_furniture import (
     run_edit_room_furniture_task,
     validate_edit_room_furniture_payload,
@@ -92,6 +96,13 @@ TASK_REGISTRY: dict[str, RegisteredTaskSpec] = {
         allow_in_production=False,
         auto_retry_allowed=False,
     ),
+    "customize_furniture_appearance": RegisteredTaskSpec(
+        job_type="customize_furniture_appearance",
+        validator=validate_appearance_edit_payload,
+        handler=run_appearance_edit_task,
+        allow_in_production=False,
+        auto_retry_allowed=False,
+    ),
 }
 
 
@@ -145,6 +156,19 @@ def resolve_registered_task(
     ):
         raise UnsupportedJobTypeError(
             message="AI furniture addition/removal jobs are currently disabled."
+        )
+    if job_type == "customize_furniture_appearance" and (
+        settings.ai_generation_emergency_disable
+        or not settings.ai_room_customization_enabled
+        or not (
+            settings.ai_furniture_color_enabled
+            or settings.ai_furniture_material_enabled
+            or settings.ai_furniture_texture_enabled
+            or settings.ai_furniture_finish_enabled
+        )
+    ):
+        raise UnsupportedJobTypeError(
+            message="AI furniture appearance customization jobs are currently disabled."
         )
     return spec
 
