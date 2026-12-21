@@ -249,3 +249,33 @@ Migration `supabase/migrations/20261210000200_rls_and_grants.sql` enables RLS on
 - **Pending Execution:** Migrations (`initial_schema` through `20261219000400_furniture_catalogue_schema`), `seed.sql`, `supabase/seeds/furniture_taxonomy_seed.sql`, and SQL verification scripts have not been executed against a running PostgreSQL/Supabase instance in this environment yet.
 - **Placeholder Types:** [web/src/types/database.ts](file:///home/rudra/Music/arya%20yadav%20project/web/src/types/database.ts) currently remains a strict placeholder until `supabase gen types typescript` runs against an applied schema.
 - **Private Storage Buckets & Deferred Buckets:** Private `avatars`, `room-originals`, and `generated-designs` (`20261218000200_generated_designs_storage.sql`) buckets are authored; `furniture-assets` bucket remains deferred to Phase 4.
+
+
+---
+
+## Room Budget Planner Tables (`supabase/migrations/20261222000100_room_budget_planner.sql`, `PART 14.7`)
+- `public.room_budget_plans`: owner-scoped room budget headers (`NUMERIC(14,2)` `total_budget`, `contingency_amount <= total_budget`, `currency IN ('INR','USD','EUR','GBP','AED','SGD')`, `status IN ('active','archived')`, OCC `version >= 1`, optional `design_revision_id`, composite FKs to `projects(id, user_id)` and `rooms(id, project_id)`).
+- `public.room_budget_allocations`: unique `(budget_plan_id, category_id)` category allocations with deferrable constraint trigger `public.enforce_budget_allocation_cap()` verifying `SUM(allocated_amount) + contingency_amount <= total_budget`.
+- `public.room_budget_items`: catalogue-linked (`product_id`, `variant_id`, `retailer_offer_id`, `recognized_object_id`, `source_design_revision_id`) and manual expenses (`quantity >= 1`, `NUMERIC(14,2)` nullable prices, `price_source`, `expense_status IN ('planned','purchased','excluded')`) with composite FKs to `furniture_product_variants` and `furniture_retailer_offers`.
+- RLS: `SELECT`-only owner policies for `authenticated`; zero `anon`/`PUBLIC` access. Execution pending live PostgreSQL connection.
+
+## Budget Item Locks (`supabase/migrations/20261222000200_budget_item_locks.sql`, `PART 14.8`)
+- Adds `public.room_budget_items.is_locked BOOLEAN NOT NULL DEFAULT false` and partial index `idx_rbi_plan_unlocked_planned` `(budget_plan_id, category_id) WHERE expense_status = 'planned' AND is_locked = false`.
+- Preserves existing `SELECT`-only owner RLS; zero direct client write grants. Verification script: `supabase/tests/budget_alternatives_optimization_verification.sql`. Execution pending live PostgreSQL connection.
+
+## Furniture Wishlist Tables (`supabase/migrations/20261222000300_furniture_wishlists.sql`, `PART 14.9`)
+- `public.furniture_wishlists`: owner-scoped collections with `uq_fw_one_default_per_user`, `uq_fw_user_name_lower`, room ownership trigger, and default Favorites deletion protection trigger.
+- `public.furniture_wishlist_items`: saved associations with `NUMERIC(14,2)` price/currency snapshot pair check, nullable-safe uniqueness `uq_fwi_wishlist_product_variant` (`COALESCE(variant_id, ...)`), composite variant/offer FKs, `ON DELETE RESTRICT` on `product_id`, design-revision ownership trigger, `priority IN ('normal','high','low')`, and `notes <= 1000`.
+- RLS: `SELECT`-only owner policies for `authenticated`; zero `anon`/`PUBLIC` access. Verification script: `supabase/tests/furniture_wishlist_verification.sql`. Execution pending live PostgreSQL connection.
+
+## Room-Based Shopping List Tables (`supabase/migrations/20261222000400_room_shopping_lists.sql`, `PART 14.10`)
+- Extends `public.room_budget_items` additively with `purchased_quantity INTEGER NOT NULL DEFAULT 0`, `confirmed_actual_total NUMERIC(14,2) NULL`, and `'partially_purchased'` in `rbi_status_valid`.
+- `public.room_shopping_lists`: owner-scoped room shopping lists with ownership/currency trigger (`enforce_shopping_list_ownership()`).
+- `public.room_shopping_list_items`: catalogue-linked & manual items with nullable-safe `uq_rsli_list_catalogue_tuple` and composite variant/offer FKs.
+- `public.shopping_list_purchase_records`: authoritative purchase ledger with `uq_slpr_item_idempotency` and `sync_shopping_list_item_from_purchases()` trigger deriving `purchased_quantity` & `purchase_status`.
+- RLS: `SELECT`-only owner policies for `authenticated`; zero `anon`/`PUBLIC` access. Verification script: `supabase/tests/room_shopping_list_verification.sql`. Execution pending live PostgreSQL connection.
+
+## Offer Comparability Fields (`supabase/migrations/20261222000500_offer_comparability_fields.sql`, `PART 14.11`)
+- Extends `public.furniture_retailer_offers` additively with nullable `package_quantity INTEGER`, `product_condition TEXT` (`new|open_box|refurbished|floor_model|used`), `pricing_basis TEXT` (`unit|set|pair|bundle`), `shipping_charge NUMERIC(14,2)`, and `mandatory_additional_charge NUMERIC(14,2)` plus CHECK constraints (unknown remains `NULL`, never treated as `0` or default).
+- Adds partial index `idx_fro_variant_currency_active` on `(variant_id, currency, current_price ASC) WHERE offer_status = 'active'`.
+- Reuses existing append-only `public.furniture_offer_observations` (`20261220000500_furniture_attributes_pricing_availability.sql`). Verification script: `supabase/tests/offer_comparability_verification.sql`. Execution pending live PostgreSQL connection.
