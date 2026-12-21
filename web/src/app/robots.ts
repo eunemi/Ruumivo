@@ -4,6 +4,22 @@ const allowIndexing =
   process.env.NODE_ENV === "production" &&
   process.env.ALLOW_INDEXING === "true";
 
+function resolveConfiguredHttpsSitemap(): string | undefined {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!configured) {
+    return undefined;
+  }
+  try {
+    const parsed = new URL(configured);
+    if (parsed.protocol === "https:") {
+      return `${parsed.origin}/sitemap.xml`;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function robots(): MetadataRoute.Robots {
   if (!allowIndexing) {
     return {
@@ -14,6 +30,7 @@ export default function robots(): MetadataRoute.Robots {
     };
   }
 
+  const sitemap = resolveConfiguredHttpsSitemap();
   return {
     rules: {
       userAgent: "*",
@@ -33,5 +50,6 @@ export default function robots(): MetadataRoute.Robots {
         "/signup",
       ],
     },
+    ...(sitemap ? { sitemap } : {}),
   };
 }
