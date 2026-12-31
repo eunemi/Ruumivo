@@ -136,6 +136,8 @@ test("SEO sitemap paginates beyond 100 products and robots excludes private/sear
   assert.ok(robotsSrc.includes('"/admin"'));
   assert.ok(robotsSrc.includes('"/api"'));
   assert.ok(robotsSrc.includes('"/projects"'));
+  assert.ok(robotsSrc.includes('"/wishlist"'));
+  assert.ok(robotsSrc.includes('"/shopping-list"'));
   assert.ok(robotsSrc.includes('"/furniture/search"'));
   assert.ok(robotsSrc.includes('parsed.protocol === "https:"'));
 });
