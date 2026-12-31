@@ -1,47 +1,50 @@
 /**
- * Ruumivo Mobile Design Tokens (light-first warm editorial palette).
- * Mirrors `web/src/app/globals.css` and `docs/DESIGN_SYSTEM.md` using RN-compatible values.
+ * Backwards-compatible token bridge for PART 15.1 shell components.
+ * New components must consume semantic tokens via `useTheme()` from `src/theme`.
  */
+import { LIGHT_COLORS } from "./lightTheme";
+import { RADIUS } from "./radius";
+import { SPACING, TOUCH_TARGETS } from "./spacing";
 
 export const RUUMIVO_COLORS = {
-  background: "#F8F6F0",
-  backgroundSecondary: "#EFE9DF",
-  surface: "#FFFFFF",
-  foreground: "#222521",
-  muted: "#E6E0D5",
-  mutedForeground: "#5D5F59",
-  primary: "#465442",
-  primaryHover: "#3A4637",
-  primaryForeground: "#FFFFFF",
-  accent: "#C58B70",
-  accentForeground: "#222521",
-  border: "#DDD8CE",
-  borderStrong: "#858279",
-  success: "#2F5238",
-  successSurface: "#EBF2EC",
-  successBorder: "#B8CEBC",
-  warning: "#7A4E12",
-  warningSurface: "#FAF0DF",
-  warningBorder: "#E2C89C",
-  error: "#8E2F23",
-  errorSurface: "#FCECE9",
-  errorBorder: "#E5B4AC",
+  background: LIGHT_COLORS.background,
+  backgroundSecondary: LIGHT_COLORS.backgroundSecondary,
+  surface: LIGHT_COLORS.surface,
+  foreground: LIGHT_COLORS.foreground,
+  muted: LIGHT_COLORS.muted,
+  mutedForeground: LIGHT_COLORS.mutedForeground,
+  primary: LIGHT_COLORS.primary,
+  primaryHover: LIGHT_COLORS.primaryPressed,
+  primaryForeground: LIGHT_COLORS.primaryForeground,
+  accent: LIGHT_COLORS.accent,
+  accentForeground: LIGHT_COLORS.accentForeground,
+  border: LIGHT_COLORS.border,
+  borderStrong: LIGHT_COLORS.borderStrong,
+  success: LIGHT_COLORS.success,
+  successSurface: LIGHT_COLORS.successSurface,
+  successBorder: LIGHT_COLORS.successBorder,
+  warning: LIGHT_COLORS.warning,
+  warningSurface: LIGHT_COLORS.warningSurface,
+  warningBorder: LIGHT_COLORS.warningBorder,
+  error: LIGHT_COLORS.error,
+  errorSurface: LIGHT_COLORS.errorSurface,
+  errorBorder: LIGHT_COLORS.errorBorder,
 } as const;
 
 export const RUUMIVO_SPACING = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
+  xs: SPACING.xs,
+  sm: SPACING.sm,
+  md: SPACING.md,
+  lg: SPACING.lg,
+  xl: SPACING.xl,
+  xxl: SPACING.xxl,
 } as const;
 
 export const RUUMIVO_RADIUS = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  pill: 999,
+  sm: RADIUS.sm,
+  md: RADIUS.md,
+  lg: RADIUS.lg,
+  pill: RADIUS.pill,
 } as const;
 
-export const RUUMIVO_TOUCH_MIN = 44;
+export const RUUMIVO_TOUCH_MIN = TOUCH_TARGETS.iosMin;
