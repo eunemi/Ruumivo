@@ -136,6 +136,32 @@ class ConfigValidationTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValidationError):
                 get_settings(env_file=None, **kwargs)
 
+    def test_production_rejects_unapproved_part14_ai_and_live_test_flags(self) -> None:
+        base = {
+            "app_env": "production",
+            "cors_allowed_origins": ("https://app.ruumivo.example",),
+        }
+        blocked_flags = [
+            "ai_furniture_recognition_enabled",
+            "ai_furniture_live_tests_enabled",
+            "ai_room_customization_enabled",
+            "ai_furniture_replacement_enabled",
+            "ai_furniture_replacement_live_tests_enabled",
+            "ai_furniture_addition_enabled",
+            "ai_furniture_removal_enabled",
+            "ai_furniture_edit_live_tests_enabled",
+            "ai_material_customization_enabled",
+            "ai_furniture_color_enabled",
+            "ai_furniture_material_enabled",
+            "ai_furniture_texture_enabled",
+            "ai_furniture_finish_enabled",
+            "ai_appearance_edit_live_tests_enabled",
+            "ai_customization_live_tests_enabled",
+        ]
+        for flag in blocked_flags:
+            with self.subTest(flag=flag), self.assertRaises(ValidationError):
+                get_settings(env_file=None, **base, **{flag: True})
+
     def test_production_valid_config_auto_disables_docs(self) -> None:
         settings = get_settings(
             env_file=None,
