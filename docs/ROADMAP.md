@@ -115,4 +115,5 @@ Development follows an **incremental, feature-by-feature** strategy. Each phase 
 
 ## Future Phases (Post-Web MVP)
 - **Phase 7: Mobile App (React Native + Expo):** Shared Supabase/FastAPI backend with mobile-native room capture.
+  - **Mobile Application Architecture & Expo Project Foundation (`PART 15.1` — `CONDITIONAL PASS`, Device/Simulator Testing Pending):** Isolated `apps/mobile/` workspace on Expo SDK `58.1.5` / React Native `0.88.2` / React `19.3.0` / Expo Router `58.1.2` / TypeScript `6.0.3` strict (`overrides.react-dom = 19.3.0`), provisional identifiers (`com.ruumivo.app`, `ruumivo://`), zero startup permissions, `MobileAppConfig`, `MobileApiClient`, `MobileLogger`, warm editorial tokens, honest 5-tab shell, and docs ([MOBILE_APPLICATION_ARCHITECTURE.md](./MOBILE_APPLICATION_ARCHITECTURE.md), [MOBILE_DEVELOPMENT_SETUP.md](./MOBILE_DEVELOPMENT_SETUP.md), [MOBILE_API_INTEGRATION.md](./MOBILE_API_INTEGRATION.md), [MOBILE_ROADMAP.md](./MOBILE_ROADMAP.md)). *(Hard stop before `PART 15.2`.)*
 - **Phase 8: AR Visualization:** Real-scale 3D furniture placement in live camera view.
