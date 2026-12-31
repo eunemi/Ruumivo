@@ -31,7 +31,7 @@ const config: ExpoConfig = {
       ITSAppUsesNonExemptEncryption: false,
     },
   },
-  plugins: ["expo-router", "expo-status-bar"],
+  plugins: ["expo-router", "expo-status-bar", "expo-secure-store"],
   experiments: {
     typedRoutes: true,
   },
