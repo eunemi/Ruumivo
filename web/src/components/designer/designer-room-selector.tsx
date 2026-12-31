@@ -149,24 +149,37 @@ export function DesignerRoomSelector({ data }: DesignerRoomSelectorProps) {
                           ) : null}
                         </div>
 
-                        <Link
-                          href={`/projects/${project.id}/rooms/${room.id}/designer`}
-                          className={buttonVariants({
-                            variant:
-                              project.status === "archived"
-                                ? "outline"
-                                : "primary",
-                            size: "sm",
-                            fullWidth: true,
-                          })}
-                        >
-                          <span>
-                            {project.status === "archived"
-                              ? "View Room History"
-                              : "Open Designer"}
-                          </span>
-                          <ArrowRightIcon />
-                        </Link>
+                        <div className="space-y-2">
+                          <Link
+                            href={`/projects/${project.id}/rooms/${room.id}`}
+                            className={buttonVariants({
+                              variant:
+                                project.status === "archived"
+                                  ? "outline"
+                                  : "primary",
+                              size: "sm",
+                              fullWidth: true,
+                            })}
+                          >
+                            <span>Open Room Workspace</span>
+                            <ArrowRightIcon />
+                          </Link>
+                          <Link
+                            href={`/projects/${project.id}/rooms/${room.id}/designer`}
+                            className={buttonVariants({
+                              variant: "outline",
+                              size: "sm",
+                              fullWidth: true,
+                            })}
+                          >
+                            <span>
+                              {project.status === "archived"
+                                ? "View Room History"
+                                : "Open Designer"}
+                            </span>
+                            <ArrowRightIcon />
+                          </Link>
+                        </div>
                       </Card>
                     ))}
                   </div>
