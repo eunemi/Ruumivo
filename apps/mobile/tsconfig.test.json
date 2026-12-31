@@ -16,7 +16,15 @@
     "src/config/**/*.ts",
     "src/services/**/*.ts",
     "src/utils/**/*.ts",
-    "src/theme/**/*.ts",
+    "src/theme/colors.ts",
+    "src/theme/contrast.ts",
+    "src/theme/typography.ts",
+    "src/theme/spacing.ts",
+    "src/theme/radius.ts",
+    "src/theme/shadows.ts",
+    "src/theme/motion.ts",
+    "src/theme/lightTheme.ts",
+    "src/theme/darkTheme.ts",
     "src/types/**/*.ts"
   ]
 }
