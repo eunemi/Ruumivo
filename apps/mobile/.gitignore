@@ -1,0 +1,22 @@
+# Expo & Metro local state
+.expo/
+.expo-shared/
+.test-dist/
+web-build/
+expo-env.d.ts
+dist/
+
+# Generated native folders (re-created by prebuild / dev builds when needed)
+android/
+ios/
+
+# Local environment secrets
+.env
+.env.local
+.env.*.local
+
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+yarn-error.log*
+*.tsbuildinfo
