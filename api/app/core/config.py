@@ -815,6 +815,37 @@ class Settings(BaseSettings):
                     "AI_ALLOW_SIMULATED_WORKFLOWS must be false when APP_ENV=production."
                 )
 
+            if self.ai_furniture_recognition_enabled:
+                raise ValueError(
+                    "AI_FURNITURE_RECOGNITION_ENABLED must remain false when APP_ENV=production until readiness approval."
+                )
+
+            if (
+                self.ai_furniture_live_tests_enabled
+                or self.ai_furniture_replacement_live_tests_enabled
+                or self.ai_furniture_edit_live_tests_enabled
+                or self.ai_appearance_edit_live_tests_enabled
+                or self.ai_customization_live_tests_enabled
+            ):
+                raise ValueError(
+                    "AI furniture and customization live test flags must be false when APP_ENV=production."
+                )
+
+            if (
+                self.ai_room_customization_enabled
+                or self.ai_furniture_replacement_enabled
+                or self.ai_furniture_addition_enabled
+                or self.ai_furniture_removal_enabled
+                or self.ai_material_customization_enabled
+                or self.ai_furniture_color_enabled
+                or self.ai_furniture_material_enabled
+                or self.ai_furniture_texture_enabled
+                or self.ai_furniture_finish_enabled
+            ):
+                raise ValueError(
+                    "PART 14 AI customization flags must remain false when APP_ENV=production until readiness approval."
+                )
+
         return self
 
     @property
