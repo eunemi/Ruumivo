@@ -44,6 +44,7 @@ export const PROTECTED_ROUTES = [
  */
 export const PROTECTED_API_ROUTES = [
   "/api/settings",
+  "/api/projects",
   "/api/designer",
   "/api/budget",
   "/api/wishlists",
@@ -89,6 +90,9 @@ const SUPPORTED_POST_AUTH_PATHS: ReadonlyArray<string> = [
   "/admin/ai-usage",
   "/admin/access-denied",
 ];
+
+const ROOM_WORKSPACE_PATH_PATTERN =
+  /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ROOM_DESIGNER_PATH_PATTERN =
   /^\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/designer$/i;
@@ -168,6 +172,7 @@ const ADMIN_IMPORT_PATH_PATTERN =
 export function isSupportedPostAuthPath(pathname: string): boolean {
   return (
     SUPPORTED_POST_AUTH_PATHS.includes(pathname) ||
+    ROOM_WORKSPACE_PATH_PATTERN.test(pathname) ||
     ROOM_DESIGNER_PATH_PATTERN.test(pathname) ||
     ROOM_DESIGN_DETAIL_PATH_PATTERN.test(pathname) ||
     ROOM_DESIGN_CUSTOMIZE_PATH_PATTERN.test(pathname) ||
