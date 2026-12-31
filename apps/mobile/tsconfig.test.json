@@ -14,7 +14,12 @@
   },
   "include": [
     "src/config/**/*.ts",
-    "src/services/**/*.ts",
+    "src/lib/auth/**/*.ts",
+    "src/services/api-client.ts",
+    "src/services/errors.ts",
+    "src/services/chunked-secure-adapter.ts",
+    "src/services/auth-session-manager.ts",
+    "src/services/authenticated-api-client.ts",
     "src/utils/**/*.ts",
     "src/theme/colors.ts",
     "src/theme/contrast.ts",
