@@ -20,6 +20,7 @@
     "src/services/chunked-secure-adapter.ts",
     "src/services/auth-session-manager.ts",
     "src/services/authenticated-api-client.ts",
+    "src/services/mobile-dashboard.ts",
     "src/utils/**/*.ts",
     "src/theme/colors.ts",
     "src/theme/contrast.ts",
