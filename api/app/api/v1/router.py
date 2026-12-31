@@ -27,6 +27,7 @@ from app.api.v1.endpoints import (
     public_search,
     retailer_comparison,
     room_images,
+    room_workspace,
     rooms,
     shopping_lists,
     wishlists,
@@ -41,6 +42,7 @@ def create_api_v1_router() -> APIRouter:
     router.include_router(projects.router)
     router.include_router(rooms.router)
     router.include_router(room_images.router)
+    router.include_router(room_workspace.router)
     router.include_router(jobs.router)
     router.include_router(generations.router)
     router.include_router(designs.router)
